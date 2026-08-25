@@ -11,6 +11,8 @@
 [![Root Cause](https://img.shields.io/badge/root%20cause-OLT%20provisioning%20gap-critical)](#6--root-cause-verified-not-guessed)
 [![Secrets](https://img.shields.io/badge/secrets-masked-informational)](#11--security--privacy)
 
+🌐 **Language:** **English (this document)** · [فارسی](https://github.com/0xRadikal/Fix-Vlan/blob/main/README.fa.md)
+
 </div>
 
 ---
@@ -25,6 +27,9 @@
 
 > ⚠️ **Privacy:** every credential, serial number, MAC address, public IP and hostname
 > in this repository has been **masked** (`<REDACTED_*>`). See [§11](#11--security--privacy).
+
+> 📄 **ISP hand-off:** a ready-to-send, bilingual (EN + FA) provisioning request for the
+> operator is in [`docs/ISP_HANDOFF.md`](https://github.com/0xRadikal/Fix-Vlan/blob/main/docs/ISP_HANDOFF.md).
 
 ---
 
@@ -227,16 +232,22 @@ Please **add / repair the DATA service** for this ONU on the OLT:
 Currently there is **no upstream data GEM** (`Tx octets = 0`), so the PPPoE `PADI`
 never reaches the BRAS and no `PADO` is ever returned.
 
+> 📄 A **ready-to-send, bilingual (English + Persian)** version of this request —
+> with the full evidence table — is provided in
+> [`docs/ISP_HANDOFF.md`](https://github.com/0xRadikal/Fix-Vlan/blob/main/docs/ISP_HANDOFF.md).
+
 ---
 
 ## 8 · Repository Layout
 
 ```text
 Fix-Vlan/
-├── README.md                 ← this document
+├── README.md                 ← this document (English)
+├── README.fa.md              ← Persian translation (نسخهٔ فارسی)
 ├── .gitignore                ← excludes secrets & packet captures
 ├── docs/
-│   └── SESSION_LOG.md        ← full, timestamped investigation log + root cause
+│   ├── SESSION_LOG.md        ← full, timestamped investigation log + root cause
+│   └── ISP_HANDOFF.md        ← bilingual (EN+FA) ISP provisioning hand-off
 ├── telnet-cmds/              ← read-only telnet command lists (see §10)
 │   ├── tcmds_read.txt
 │   ├── tcmds_omci.txt
@@ -247,6 +258,8 @@ Fix-Vlan/
 ```
 
 📄 **Full narrative:** [`docs/SESSION_LOG.md`](https://github.com/0xRadikal/Fix-Vlan/blob/main/docs/SESSION_LOG.md)
+· **ISP hand-off:** [`docs/ISP_HANDOFF.md`](https://github.com/0xRadikal/Fix-Vlan/blob/main/docs/ISP_HANDOFF.md)
+· **Persian README:** [`README.fa.md`](https://github.com/0xRadikal/Fix-Vlan/blob/main/README.fa.md)
 
 ---
 ## 9 · Complete Tool Reference
@@ -500,7 +513,7 @@ verified absent from the working tree, the commit blobs, and the live remote:
 | **Firmware** | Cannot fix this class of fault (service is OLT-pushed via OMCI). |
 
 ### Remaining / next steps
-- [ ] **ISP action:** provision the data-service GEM/T-CONT/VLAN/bridge for this ONU (see [§7](#7--what-the-isp-must-do)).
+- [ ] **ISP action:** provision the data-service GEM/T-CONT/VLAN/bridge for this ONU (see [§7](#7--what-the-isp-must-do) and the hand-off doc [`docs/ISP_HANDOFF.md`](https://github.com/0xRadikal/Fix-Vlan/blob/main/docs/ISP_HANDOFF.md)).
 - [ ] **Full config backup** of the modem *before* any future change (tool ready: [`modem_config_backup.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/modem_config_backup.ps1)).
 - [ ] **Firmware upgrade** for stability — *with the honest caveat that it will not create the missing upstream service*.
 - [ ] **Go-live:** once the ISP provisions the service, run the script emitted by [`finalize.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/finalize.ps1) to re-tag VLAN 827 and dial.
