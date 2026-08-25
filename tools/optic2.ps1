@@ -1,13 +1,15 @@
+. "$PSScriptRoot\fvconfig.ps1"
+$modemIp = Get-FvModemIp
 $ErrorActionPreference='SilentlyContinue'
-$base="http://192.168.100.1"
+$base="http://$modemIp"
 # NOTE: modem is reachable via xray_tun route; try direct anyway
 $s=$null
 try {
   $null=Invoke-WebRequest -Uri "$base/" -UseBasicParsing -SessionVariable s -TimeoutSec 10
   $cnt=(Invoke-WebRequest -Uri "$base/asp/GetRandCount.asp" -WebSession $s -UseBasicParsing -TimeoutSec 8).Content.Trim() -replace '[^0-9A-Fa-f]',''
-  $s.Cookies.Add((New-Object System.Net.Cookie("Cookie","body:Language:english:id=-1","/","192.168.100.1")))
-  $pw=[Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes('<REDACTED_WEB_PW>'))
-  $body="UserName=telecomadmin&PassWord=$pw&x.X_HW_Token=$cnt"
+  $s.Cookies.Add((New-Object System.Net.Cookie("Cookie","body:Language:english:id=-1","/",$modemIp)))
+  $pw=Get-FvModemPasswordB64
+  $body="UserName=$(Get-FvModemUser)&PassWord=$pw&x.X_HW_Token=$cnt"
   $null=Invoke-WebRequest -Uri "$base/login.cgi" -Method POST -Body $body -WebSession $s -UseBasicParsing -TimeoutSec 10 -MaximumRedirection 3
   Write-Output "LOGIN OK"
   # fetch optic info page (common Huawei paths)

@@ -1,9 +1,11 @@
 # Full modem CONFIG BACKUP (read-only download). Logs in via web (telecomadmin) and
 # downloads the encrypted config file hw_ctree.xml through the Huawei backup endpoint(s).
 # Saves to C:\Windows\Temp\modem_backup\ with a timestamp. NOTHING is changed on the modem.
+. "$PSScriptRoot\fvconfig.ps1"
+$modemIp = Get-FvModemIp
 $ErrorActionPreference='SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls
-$base="http://192.168.100.1"
+$base="http://$modemIp"
 $bk="C:\Windows\Temp\modem_backup"
 New-Item -ItemType Directory -Path $bk -Force | Out-Null
 $stamp=Get-Date -Format "yyyyMMdd_HHmmss"
@@ -12,9 +14,9 @@ $s=$null
 try{
   $null=Invoke-WebRequest -Uri "$base/" -UseBasicParsing -SessionVariable s -TimeoutSec 12
   $cnt=(Invoke-WebRequest -Uri "$base/asp/GetRandCount.asp" -WebSession $s -UseBasicParsing -TimeoutSec 10).Content.Trim() -replace '[^0-9A-Fa-f]',''
-  $s.Cookies.Add((New-Object System.Net.Cookie("Cookie","body:Language:english:id=-1","/","192.168.100.1")))
-  $pw=[Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes('<REDACTED_WEB_PW>'))
-  $body="UserName=telecomadmin&PassWord=$pw&x.X_HW_Token=$cnt"
+  $s.Cookies.Add((New-Object System.Net.Cookie("Cookie","body:Language:english:id=-1","/",$modemIp)))
+  $pw=Get-FvModemPasswordB64
+  $body="UserName=$(Get-FvModemUser)&PassWord=$pw&x.X_HW_Token=$cnt"
   $login=Invoke-WebRequest -Uri "$base/login.cgi" -Method POST -Body $body -WebSession $s -UseBasicParsing -TimeoutSec 12 -MaximumRedirection 3
   Write-Output ("web login http="+$login.StatusCode)
 }catch{ Write-Output ("LOGIN ERR: "+$_.Exception.Message) }

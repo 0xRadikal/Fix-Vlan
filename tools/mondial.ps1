@@ -1,8 +1,9 @@
+. "$PSScriptRoot\fvconfig.ps1"
 $ErrorActionPreference='SilentlyContinue'
-$dc="C:\Program Files\Wireshark\dumpcap.exe"
-$ts="C:\Program Files\Wireshark\tshark.exe"
+$dc=(Get-FvDumpcap)
+$ts=(Get-FvTshark)
 # find MonTrunk NPF device
-$g = (Get-NetAdapter -IncludeHidden | Where {$_.Name -match 'MonTrunk'}).InterfaceGuid
+$g = (Get-NetAdapter -IncludeHidden | Where-Object {$_.Name -match 'MonTrunk'}).InterfaceGuid
 $ifm = "\Device\NPF_$g"
 Write-Output "MonTrunk dev = $ifm"
 $pm="C:\Windows\Temp\mon.pcapng"
@@ -17,10 +18,10 @@ Write-Output "### dial: $([string]::Join(' ',$dial) -replace '\s+',' ')"
 Wait-Process -Id $cm.Id -Timeout 22 -ErrorAction SilentlyContinue
 Start-Sleep 2
 Write-Output "### PPPoE frames on TRUNK monitor (should show vlan.id if tagged) ###"
-& $ts -r $pm -Y "pppoed" -T fields -e frame.number -e vlan.id -e pppoed.code -e eth.src 2>$null
+& $ts -r $pm -Y "pppoed" -T fields -e frame.number -e vlan.id -e pppoe.code -e eth.src 2>$null
 Write-Output "### total pppoe frames: $((& $ts -r $pm -Y 'pppoed' 2>$null | Measure-Object).Count) ###"
 Write-Output "### ANY PADO(0x07)? ###"
-& $ts -r $pm -Y "pppoed.code==0x07" -T fields -e frame.number -e vlan.id -e eth.src 2>$null
+& $ts -r $pm -Y "pppoe.code==0x07" -T fields -e frame.number -e vlan.id -e eth.src 2>$null
 Write-Output "### distinct vlan ids seen on trunk ###"
 & $ts -r $pm -Y "vlan" -T fields -e vlan.id 2>$null | Sort-Object -Unique
 Write-Output "### total frames on trunk: $((& $ts -r $pm -T fields -e frame.number 2>$null | Measure-Object).Count) ###"

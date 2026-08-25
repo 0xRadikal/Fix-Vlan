@@ -2,11 +2,15 @@
 # Reads creds from C:\Windows\Temp\mc2.txt (line0=user line1=pass). Commands from -CmdFile (one per line).
 # Prints each command + its output. Use ONLY read commands unless -AllowWrite is explicitly set.
 param(
-  [string]$ModemIP="192.168.100.1",
+  [string]$ModemIP,
   [int]$Port=23,
   [string]$CmdFile="C:\Windows\Temp\tcmds.txt",
   [int]$PerCmdMs=1400
 )
+. "$PSScriptRoot\fvconfig.ps1"
+# NOTE: PowerShell variable names are case-insensitive, so a plain `$modemIp = ...`
+# here would clobber whatever the caller passed as -ModemIP. Only fill the default.
+if (-not $ModemIP) { $ModemIP = Get-FvModemIp }
 $ErrorActionPreference='SilentlyContinue'
 $mc=Get-Content C:\Windows\Temp\mc2.txt
 $U=$mc[0];$P=$mc[1]

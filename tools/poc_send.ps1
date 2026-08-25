@@ -1,3 +1,4 @@
+. "$PSScriptRoot\fvconfig.ps1"
 $ErrorActionPreference='Stop'
 # ---- C# wpcap P/Invoke: open device, send one raw frame ----
 $src = @'
@@ -65,8 +66,8 @@ function New-PADI([int]$vlan, [byte[]]$srcmac) {
     return ,$frame
 }
 
-$dev = "\Device\NPF_{E48B3EFA-6CE6-49C6-84F0-69470E684ADD}"   # MonTrunk
-$srcmac = [byte[]]@(0xc8,0x5b,0x76,0x27,0x07,0x9f)            # our Realtek MAC
+$dev = (Get-FvNpcapDevice)   # MonTrunk
+$srcmac = (Get-FvSrcMacBytes)            # our Realtek MAC
 $frame = New-PADI -vlan 827 -srcmac $srcmac
 Write-Output ("frame bytes: " + (($frame | ForEach-Object { $_.ToString('x2') }) -join ' '))
 $res = [Pcap]::Send($dev, $frame)

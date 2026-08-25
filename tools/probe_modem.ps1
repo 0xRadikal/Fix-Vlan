@@ -1,7 +1,6 @@
 . C:\Windows\Temp\hwlib.ps1
 $ErrorActionPreference='SilentlyContinue'
-$c = $null
-try { $c = HW-Connect } catch { Write-Output ("connect err: "+$_.Exception.Message) }
+try { $null = HW-Connect } catch { Write-Output ("connect err: "+$_.Exception.Message) }
 Start-Sleep -Milliseconds 500
 
 # Test which pages actually return content

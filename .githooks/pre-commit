@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+# ==========================================================================
+#  Fix-Vlan · pre-commit secret / live-value guard
+# ==========================================================================
+#  Purpose
+#  -------
+#  This repository documents a real fibre connection. Earlier revisions
+#  leaked live values (modem IP, Npcap adapter GUIDs, the host MAC and the
+#  modem's admin password) directly into committed scripts. They are now all
+#  resolved at run time through tools/fvconfig.ps1 and environment
+#  variables. This hook exists so that a leak cannot silently come back.
+#
+#  Install (once, per clone):
+#      git config core.hooksPath .githooks
+#
+#  Bypass, when a hit is a deliberate documentation example:
+#      git commit --no-verify
+#
+#  It scans only the STAGED content of files being committed, so it never
+#  complains about untracked scratch files.
+# ==========================================================================
+set -uo pipefail
+
+RED=$'\033[31m'; YEL=$'\033[33m'; GRN=$'\033[32m'; RST=$'\033[0m'
+fail=0
+
+note() { printf '%s\n' "$*" >&2; }
+
+# Files staged for commit (added/copied/modified/renamed only).
+mapfile -t staged < <(git diff --cached --name-only --diff-filter=ACMR)
+if [ "${#staged[@]}" -eq 0 ]; then
+    exit 0
+fi
+
+# --------------------------------------------------------------------------
+#  Rule table
+#  ----------
+#  Three parallel arrays, because '|' is meaningful inside the regexes
+#  themselves and cannot double as a field separator.
+#
+#    r_label[i] : human-readable name shown on a hit
+#    r_find[i]  : ERE that identifies a suspicious line
+#    r_ok[i]    : ERE that exonerates the line (documentation, the single
+#                 intentional default, or a proper Get-Fv*/env indirection)
+#
+#  A line is reported only when it matches r_find AND does not match r_ok.
+#  Markdown files are exempt from the value rules: the report is *about* this
+#  equipment, so the prose legitimately names the address and the account.
+# --------------------------------------------------------------------------
+r_label=(); r_find=(); r_ok=()
+add_rule() { r_label+=("$1"); r_find+=("$2"); r_ok+=("$3"); }
+
+# The one legitimate default lives in tools/fvconfig.ps1; every other script
+# must obtain the address through Get-FvModemIp.
+add_rule 'modem IP hard-coded' \
+         '192\.168\.100\.1' \
+         'FV_MODEM_IP|Get-FvModemIp'
+
+# Npcap adapter GUIDs identify a specific machine.
+add_rule 'Npcap adapter GUID' \
+         'NPF_\{[0-9A-Fa-f]{8}-' \
+         'PHYSDEV|VNICDEV|GUID-HERE|xxxxxxxx|Get-FvNpcap|FV_NPCAP'
+
+# Any bare GUID in braces.
+add_rule 'bare GUID' \
+         '\{[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\}' \
+         'PHYSDEV|VNICDEV|GUID-HERE|Get-FvNpcap|FV_NPCAP'
+
+# The modem admin account. Allowed only as the fvconfig default, behind
+# Get-FvModemUser/FV_MODEM_USER, or in a descriptive comment.
+#  NOTE the '^[0-9]+:' prefix in the allow-lists below: the hits are produced
+#  by `grep -n`, so every candidate line already carries a "<lineno>:" prefix.
+#  A naive '^[[:space:]]*#' would therefore never match a comment.
+add_rule 'modem account hard-coded' \
+         'telecomadmin' \
+         'Get-FvModemUser|FV_MODEM_USER|^[0-9]+:[[:space:]]*#'
+
+# A password that is a literal rather than a variable/subexpression.
+add_rule 'literal password' \
+         '(PassWord|Password|passwd|PASSWORD)=[A-Za-z0-9+/]{6,}={0,2}' \
+         '\$pw|\$body|\$\(|\$env:|FV_MODEM_PW|Get-Fv|<password>|PASSWORD=\.\.\.'
+
+# PPPoE subscriber account inlined instead of read from the creds file.
+add_rule 'PPPoE credential inline' \
+         '(pppoe|broadband)[^=]{0,12}(user|pass)[^=]{0,4}=[[:space:]]*["'"'"'][^"'"'"']{4,}' \
+         'Get-Fv|FV_|\$cr|\$env:|<user>|<pass>'
+
+# MAC addresses get their own pass so the documentation placeholders
+# (aa:bb:cc:dd:ee:ff, AA-BB-..., 02:00:00:00:00:01, ff:ff:...) stay allowed.
+mac_allow='aa:bb:cc:dd:ee:ff|AA-BB-CC-DD-EE-FF|02:00:00:00:00:01|ff:ff:ff:ff:ff:ff|FF-FF-FF-FF-FF-FF|00:00:00:00:00:00|FV_SRC_MAC|FV_MON_TRUNK_MAC|Get-Fv|<mac>|xx:xx'
+
+for f in "${staged[@]}"; do
+    # Only scan text we care about; skip binaries and the pcap fixtures.
+    case "$f" in
+        *.pcap|*.pcapng|*.png|*.jpg|*.gif|*.zip|*.exe|*.dll|*.bundle) continue ;;
+        # The hook necessarily contains the very patterns it hunts for.
+        .githooks/*) continue ;;
+    esac
+    [ -f "$f" ] || continue
+
+    # The write-up is *about* this equipment, so prose may name the address
+    # and the account. Real secrets (password, GUID, MAC) are still checked.
+    is_doc=0
+    case "$f" in
+        *.md|telnet-cmds/*|docs/*) is_doc=1 ;;
+    esac
+
+    content="$(git show ":$f" 2>/dev/null)" || continue
+
+    for i in "${!r_find[@]}"; do
+        label="${r_label[$i]}"
+        # Documentation is exempt from the two "which value is named" rules.
+        if [ "$is_doc" -eq 1 ]; then
+            case "$label" in
+                'modem IP hard-coded'|'modem account hard-coded') continue ;;
+            esac
+        fi
+        hits="$(printf '%s\n' "$content" \
+                | grep -nEI -- "${r_find[$i]}" 2>/dev/null \
+                | grep -vEI -- "${r_ok[$i]}" 2>/dev/null || true)"
+        if [ -n "$hits" ]; then
+            note "${RED}✖ ${label}${RST}  in ${YEL}${f}${RST}"
+            printf '%s\n' "$hits" | sed 's/^/      /' >&2
+            fail=1
+        fi
+    done
+
+    # MAC pass (skip fvconfig.ps1, which defines the placeholders themselves).
+    if [ "$f" != "tools/fvconfig.ps1" ]; then
+        machits="$(printf '%s\n' "$content" \
+                   | grep -nEI -- '\b([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b' 2>/dev/null \
+                   | grep -vEI -- "$mac_allow" 2>/dev/null || true)"
+        if [ -n "$machits" ]; then
+            note "${RED}✖ MAC address literal${RST}  in ${YEL}${f}${RST}"
+            printf '%s\n' "$machits" | sed 's/^/      /' >&2
+            fail=1
+        fi
+    fi
+done
+
+# --------------------------------------------------------------------------
+#  Never commit a *.env file, whatever .gitignore says.
+# --------------------------------------------------------------------------
+for f in "${staged[@]}"; do
+    case "$f" in
+        *.env|*/.env|.env)
+            note "${RED}✖ refusing to commit an environment file:${RST} ${YEL}${f}${RST}"
+            fail=1
+            ;;
+    esac
+done
+
+if [ "$fail" -ne 0 ]; then
+    note ""
+    note "${RED}pre-commit: live values / secrets detected — commit aborted.${RST}"
+    note "Resolve the value through tools/fvconfig.ps1 (Get-Fv*) instead of"
+    note "hard-coding it. If this really is a documentation placeholder, either"
+    note "add it to the allow-list in .githooks/pre-commit or run:"
+    note "    git commit --no-verify"
+    exit 1
+fi
+
+printf '%spre-commit: no live values or secrets in staged changes.%s\n' "$GRN" "$RST" >&2
+exit 0

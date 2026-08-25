@@ -8,7 +8,7 @@ if (-not $exists) {
 Set-VMNetworkAdapterVlan -ManagementOS -VMNetworkAdapterName 'MonTrunk' -Trunk -AllowedVlanIdList '1-1000' -NativeVlanId 0 -ErrorAction Stop
 Start-Sleep 2
 Write-Output "### vNIC VLAN modes ###"
-(Get-VMNetworkAdapterVlan -ManagementOS | Select VMNetworkAdapterName,OperationMode,AccessVlanId,NativeVlanId | Format-Table -AutoSize | Out-String).Trim()
+(Get-VMNetworkAdapterVlan -ManagementOS | Select-Object VMNetworkAdapterName,OperationMode,AccessVlanId,NativeVlanId | Format-Table -AutoSize | Out-String).Trim()
 Write-Output "### new adapter + GUID ###"
-(Get-NetAdapter -IncludeHidden | Where {$_.Name -match 'MonTrunk'} | Select Name,InterfaceGuid,Status | Format-List | Out-String).Trim()
+(Get-NetAdapter -IncludeHidden | Where-Object {$_.Name -match 'MonTrunk'} | Select-Object Name,InterfaceGuid,Status | Format-List | Out-String).Trim()
 # make sure MonTrunk has no IP conflicting (leave it)

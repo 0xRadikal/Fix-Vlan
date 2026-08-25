@@ -1,5 +1,6 @@
+. "$PSScriptRoot\fvconfig.ps1"
 $ErrorActionPreference='SilentlyContinue'
-$ts="C:\Program Files\Wireshark\tshark.exe"
+$ts=(Get-FvTshark)
 $Pcap="C:\Windows\Temp\poscontrol.pcapng"
 Write-Output "==================== FIELD DIAGNOSIS (on positive-control pcap) ===================="
 

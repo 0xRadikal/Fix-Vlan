@@ -1,13 +1,14 @@
+. "$PSScriptRoot\fvconfig.ps1"
 $ErrorActionPreference='SilentlyContinue'
-$dc="C:\Program Files\Wireshark\dumpcap.exe"
-$ts="C:\Program Files\Wireshark\tshark.exe"
-$srcmac='<REDACTED_MAC>'
-$montrunk='00:15:5d:96:e3:00'
+$dc=(Get-FvDumpcap)
+$ts=(Get-FvTshark)
+$srcmac = Get-FvSrcMac
+$montrunk=(Get-FvMonTrunkMac)
 $cr=Get-Content C:\Windows\Temp\pc.txt
 $v=827
 Set-VMNetworkAdapterVlan -ManagementOS -VMNetworkAdapterName 'PPPoE-VLAN827' -Access -VlanId $v | Out-Null
 Start-Sleep 4
-$gm=(Get-NetAdapter -IncludeHidden | Where {$_.Name -eq 'vEthernet (MonTrunk)'}).InterfaceGuid
+$gm=(Get-NetAdapter -IncludeHidden | Where-Object {$_.Name -eq 'vEthernet (MonTrunk)'}).InterfaceGuid
 $ifm="\Device\NPF_$gm"
 $pm="C:\Windows\Temp\megadial.pcapng"
 Remove-Item $pm -ErrorAction SilentlyContinue
@@ -26,12 +27,12 @@ Wait-Process -Id $cm.Id -Timeout 48 -ErrorAction SilentlyContinue
 Start-Sleep 1
 $total=(& $ts -r $pm 2>$null | Measure-Object).Count
 Write-Output "total frames: $total"
-$ourPadi = (& $ts -r $pm -Y "eth.src==$srcmac && pppoed.code==0x09" -T fields -e frame.number -e vlan.id 2>$null)
+$ourPadi = (& $ts -r $pm -Y "eth.src==$srcmac && pppoe.code==0x09" -T fields -e frame.number -e vlan.id 2>$null)
 Write-Output ("--- OUR tagged PADI count: " + ($ourPadi | Measure-Object).Count + " ---")
 $ourPadi | Select-Object -First 5
 Write-Output "--- ANY PADO(0x07)/PADS(0x65) from anyone ---"
-& $ts -r $pm -Y "pppoed.code==0x07 || pppoed.code==0x65" -T fields -e frame.number -e pppoed.code -e vlan.id -e eth.src 2>$null
-$pado=(& $ts -r $pm -Y "pppoed.code==0x07" 2>$null | Measure-Object).Count
+& $ts -r $pm -Y "pppoe.code==0x07 || pppoe.code==0x65" -T fields -e frame.number -e pppoe.code -e vlan.id -e eth.src 2>$null
+$pado=(& $ts -r $pm -Y "pppoe.code==0x07" 2>$null | Measure-Object).Count
 $realIn=(& $ts -r $pm -Y "pppoed && eth.src!=$srcmac && eth.src!=$montrunk" 2>$null | Measure-Object).Count
 Write-Output "=== SUMMARY: our_PADI=$(($ourPadi|Measure-Object).Count) PADO=$pado inbound_real_PPPoED=$realIn ==="
 Set-VMNetworkAdapterVlan -ManagementOS -VMNetworkAdapterName 'PPPoE-VLAN827' -Untagged | Out-Null
