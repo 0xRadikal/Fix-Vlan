@@ -1,0 +1,39 @@
+# ==========================================================================
+#  Secrets & credentials — NEVER commit these
+# ==========================================================================
+# Environment / secret files (server-side)
+*.env
+New_Req.env
+ssh_creds.env
+pppoe_creds.env
+fixsex.env
+pppoe.env
+
+# Credential drop-files used on the Windows host (user/pass, PPPoE creds)
+pc.txt
+mc.txt
+mc2.txt
+mc*.txt
+creds*.txt
+
+# GitHub / API tokens
+*token*
+*.pat
+.netrc
+.git-credentials
+
+# ==========================================================================
+#  Large / binary capture artifacts (packet captures)
+# ==========================================================================
+*.pcap
+*.pcapng
+*.cap
+
+# ==========================================================================
+#  Runtime / OS noise
+# ==========================================================================
+*.log
+*.tmp
+*.bak
+Thumbs.db
+.DS_Store

@@ -1,0 +1,11 @@
+omcicmd
+omcicmd mib show 0
+omcicmd mib show 256
+omcicmd mib show 266
+omcicmd mib show 268
+omcicmd mib show 281
+omcicmd show flow
+omcicmd show qos
+omcicmd pm show
+display oaml2shell ethvlan
+display flow

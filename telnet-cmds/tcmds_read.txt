@@ -1,0 +1,14 @@
+display version
+display inner version
+display sysinfo
+display sn
+display optic
+display onu info
+display access mode
+display optmode
+get rogue status
+display pppoe_em result
+omcicmd alarm show
+display pon statistics
+display wan layer all
+display startup info

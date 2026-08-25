@@ -1,0 +1,8 @@
+omcicmd show flow all
+omcicmd show qos all
+get poncnt upgemport
+display poncnt gemport upstatistic
+display poncnt upstatistic
+display poncnt dnstatistic
+display wan layer all
+display access mode

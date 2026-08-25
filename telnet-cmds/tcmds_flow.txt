@@ -1,0 +1,11 @@
+omcicmd show flow 0
+omcicmd mib show 0
+display port statistics
+display portstatistics
+get port config
+display macaddress
+display lanmac
+display wanmac
+display productmac
+display onu info
+display pon statistics
