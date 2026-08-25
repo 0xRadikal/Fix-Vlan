@@ -1,19 +1,49 @@
 <div align="center">
 
-# 🔬 Fix-Vlan
+# Fix-Vlan — PPPoE over GPON Fiber Diagnostics Toolkit
 
-### Packet-Level, Bottom-Up Diagnosis of a GPON / PPPoE Fiber Connection Failure
+### Fix PPPoE Error 651 · Diagnose “No PADO” · 802.1Q VLAN Sweep 1–4094 · GPON / ONU / OLT Analysis
 
-**Huawei HG8310M ONT · PPPoE Error 651 · No PADO for ~8 months · Optical state O5**
+**A packet-level, bottom-up PowerShell toolkit and a fully evidence-backed case study
+of a fiber connection that never authenticated — root-caused to the operator’s OLT.**
 
-[![Layer](https://img.shields.io/badge/approach-bottom--up%20L1→L7-blue)](#3--methodology--trust-nothing-verify-everything)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![PowerShell](https://img.shields.io/badge/PowerShell-5.1%20%7C%207%2B-5391FE?logo=powershell&logoColor=white)](#9--complete-tool-reference)
+[![Tools](https://img.shields.io/badge/diagnostic%20tools-116-blue)](#9--complete-tool-reference)
+[![Self-test](https://img.shields.io/badge/self--test-22%2F22%20passing-brightgreen)](#3--methodology--trust-nothing-verify-everything)
+[![Approach](https://img.shields.io/badge/approach-bottom--up%20L1→L7-blue)](#3--methodology--trust-nothing-verify-everything)
 [![Evidence](https://img.shields.io/badge/evidence-packet%20%2B%20device%20CLI-success)](#5--key-findings)
 [![Root Cause](https://img.shields.io/badge/root%20cause-OLT%20provisioning%20gap-critical)](#6--root-cause-verified-not-guessed)
 [![Secrets](https://img.shields.io/badge/secrets-masked-informational)](#11--security--privacy)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-🌐 **Language:** **English (this document)** · [فارسی](https://github.com/0xRadikal/Fix-Vlan/blob/main/README.fa.md)
+🌐 **Language / زبان:** **English (this document)** · [**فارسی — Persian**](README.fa.md)
 
 </div>
+
+---
+
+**Fix-Vlan** is an open-source **PPPoE and GPON fiber troubleshooting toolkit** for
+Windows, written in **PowerShell**. Use it to find out *why* a fiber line will not
+connect — when the ONT shows a healthy optical link but **PPPoE dial-up fails with
+Windows error 651** and **no `PADO` packet ever comes back**.
+
+It ships **116 diagnostic tools** that:
+
+- **sweep every 802.1Q VLAN ID from 1 to 4094** looking for a PPPoE Access Concentrator,
+- **build and decode raw PPPoE Discovery frames** (`PADI` / `PADO` / `PADR` / `PADS` / `PADT`),
+- **read Huawei ONT optical power, PON/PLOAM state, GEM ports and T-CONTs** over HTTP and the telnet engineering CLI,
+- and **prove the capture pipeline itself is not blind** before you trust a silent result.
+
+The repository also contains the **complete, reproducible investigation** that used
+these tools to isolate a real 8-month outage to an **ISP-side OLT provisioning gap** —
+plus a **ready-to-send hand-off letter** you can give your operator.
+
+> 🔎 **Searching for one of these?** &nbsp;
+> `PPPoE error 651 fiber` · `no PADO received` · `GPON ONU registered but no internet` ·
+> `which VLAN does my ISP use` · `802.1Q VLAN scanner Windows` ·
+> `Huawei HG8310M telnet commands` · `ONU state O5 but PPPoE fails` ·
+> `GEM port not provisioned` — **see the [FAQ](#13--faq--common-pppoe--gpon-questions).**
 
 ---
 
@@ -29,7 +59,37 @@
 > in this repository has been **masked** (`<REDACTED_*>`). See [§11](#11--security--privacy).
 
 > 📄 **ISP hand-off:** a ready-to-send, bilingual (EN + FA) provisioning request for the
-> operator is in [`docs/ISP_HANDOFF.md`](https://github.com/0xRadikal/Fix-Vlan/blob/main/docs/ISP_HANDOFF.md).
+> operator is in [`docs/ISP_HANDOFF.md`](docs/ISP_HANDOFF.md).
+
+---
+
+## ⚡ Quick start
+
+> **Prerequisites:** Windows with **PowerShell 5.1+** (or `pwsh` 7+),
+> [**Npcap**](https://npcap.com/) installed in WinPcap-compatible mode, and
+> [**Wireshark**](https://www.wireshark.org/) (for `tshark` / `dumpcap`).
+
+```powershell
+# 0. Clone, and turn on the secret-leak guard (recommended)
+git clone https://github.com/0xRadikal/Fix-Vlan.git
+cd Fix-Vlan
+git config core.hooksPath .githooks
+
+# 1. FIRST: prove the toolchain can actually detect a reply.
+#    A silent VLAN sweep is meaningless if your analyzer is blind.
+pwsh -File tools/fvselftest.ps1        # expect: 22 passed, 0 failed
+
+# 2. Point the tools at your own machine (nothing is hard-coded)
+$env:FV_MODEM_IP = '192.168.100.1'     # your ONT's management IP
+$env:FV_MODEM_PW = '<your-password>'   # never committed; read from the environment
+
+# 3. Sweep every VLAN for a PPPoE Access Concentrator, then analyse
+pwsh -File tools/vlan_scanner.ps1
+```
+
+**No `PADO` on any VLAN?** Then the problem is *upstream of your VLAN tag* —
+jump straight to [§6 · Root Cause](#6--root-cause-verified-not-guessed) and
+[§7 · What the ISP Must Do](#7--what-the-isp-must-do).
 
 ---
 
@@ -47,6 +107,9 @@
 10. [Telnet Command Lists](#10--telnet-command-lists)
 11. [Security & Privacy](#11--security--privacy)
 12. [Status & Remaining Work](#12--status--remaining-work)
+13. [FAQ — Common PPPoE / GPON Questions](#13--faq--common-pppoe--gpon-questions)
+14. [Glossary](#14--glossary)
+15. [Contributing, License & Citation](#15--contributing-license--citation)
 
 ---
 
@@ -119,12 +182,26 @@ independent techniques to make every result *trustworthy* rather than merely *pl
 
 ### 🐞 The analyzer bug that was found and fixed
 
-The original analyzer filtered on `pppoed.code==0x07`, which **always returns 0 in
-Wireshark/tshark 4.6.5** because that field does not exist under that name. The
-correct field is **`pppoe.code`** (the *protocol* filter is `pppoed`, but the *code*
-field is `pppoe.code`; Host-Uniq is `pppoed.tags.host_uniq`).
+The original analyzer filtered on `pppoed.code==0x07`. That field **does not exist**:
+the *protocol* filter is `pppoed`, but the *code* field lives on the parent PPPoE
+layer and is **`pppoe.code`** (Host-Uniq is `pppoed.tags.host_uniq`).
 
-* A blind analyzer would have **silently missed a real PADO**.
+The failure mode is worse than returning zero — tshark **aborts the whole command**:
+
+```console
+$ tshark -r capture.pcapng -Y "pppoed.code==0x07"
+tshark: Neither "pppoed.code" nor "0x07" are field or protocol names.
+
+$ tshark -r capture.pcapng -T fields -e pppoed.code
+tshark: Some fields aren't valid:
+        pppoed.code            # ← no output at all
+```
+
+Because the callers redirect `stderr` to `$null` and run with
+`$ErrorActionPreference='SilentlyContinue'`, that error was **invisible**: the
+operator saw an empty result and read it as "no PADO", when in reality *no search
+ran at all*. A real PADO would have been missed.
+
 * After the fix, the positive control correctly reported **`PADO=6 / PADS=6`** and
   extracted `vlan.id=827` — proving the analyzer now works.
 * The full 4094-VLAN sweep was then **re-analysed** and still showed **0 PADO
@@ -132,6 +209,28 @@ field is `pppoe.code`; Host-Uniq is `pppoed.tags.host_uniq`).
 
 > This is exactly why the "check your own scanner, maybe it has a bug" instruction
 > mattered: the suspicion was **correct**, and the bug was real.
+
+#### ⚠️ Follow-up audit: the fix was originally incomplete
+
+A later audit of the published tree found the correction had only been applied to
+**2 of 32** scripts — **26 files still used the invalid `pppoed.code`**, and
+`scanner_selfcheck.ps1` also used a non-existent `pppoed.tag.host_uniq` (the
+correct name is plural: `pppoed.tags.host_uniq`). Those files were silently
+producing no output. All of them are now fixed, and the toolchain ships a
+self-test that makes this class of bug impossible to reintroduce unnoticed:
+
+```powershell
+.\tools\fvselftest.ps1     # exit 0 = a "0 PADO" result is meaningful
+```
+
+`fvselftest.ps1` synthesises a capture that **provably contains** a
+PADI/PADO/PADR/PADS/PADT set, then asserts that every field name and display
+filter used in this repository finds exactly what it should (22 assertions). It
+requires only tshark — no ONT, no Npcap, no hardware. If it fails, **no capture
+result from these tools may be trusted.**
+
+> `diag_fields.ps1` intentionally still probes *both* spellings — that is the tool
+> whose job is to demonstrate which name is correct.
 
 ---
 
@@ -254,8 +353,51 @@ Fix-Vlan/
 │   ├── tcmds_omci2.txt
 │   ├── tcmds_flow.txt
 │   └── tcmds_gem.txt
-└── tools/                    ← 114 PowerShell + shell tools (see §9)
+└── tools/                    ← 116 PowerShell + shell tools (see §9)
+    ├── fvconfig.ps1          ← shared config: resolves MAC / tshark / Npcap / creds
+    └── fvselftest.ps1        ← proves the toolchain is not blind (run this first)
 ```
+
+### 8.1 · Configuration — nothing sensitive is hard-coded
+
+Every environment-specific value (host MAC, Npcap device GUID, Wireshark path,
+passwords) is resolved **at run time** by [`tools/fvconfig.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/fvconfig.ps1).
+Earlier revisions hard-coded a real MAC and a machine-specific Npcap GUID, and —
+after the public scrubbing pass — left literal `<REDACTED_MAC>` /
+`<REDACTED_WEB_PW>` strings being used as *live values*, which produced
+`tshark: Syntax error near "<"` and failed web logins. Nothing is hard-coded now,
+and an unresolvable value raises a clear error instead of failing silently.
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `FV_SRC_MAC` | MAC used to send PADIs / identify our own frames | auto-detected from the first Up physical adapter |
+| `FV_ADAPTER` | adapter name to derive the MAC and Npcap GUID from | — |
+| `FV_MONTRUNK_MAC` | Hyper-V monitor/trunk vNIC MAC | unset → clause omitted from filters |
+| `FV_NPCAP_DEV` | capture/inject device, e.g. `\Device\NPF_{GUID}` | derived from `FV_ADAPTER` |
+| `FV_NPCAP_DEV_PHYS` / `FV_PHYS_ADAPTER` | physical NIC *below* the vSwitch (where the vSwitch's 802.1Q tag is visible) | first Up physical adapter, else `FV_NPCAP_DEV` |
+| `FV_NPCAP_DEV_VNIC` / `FV_VNIC_ADAPTER` | VLAN vEthernet vNIC *above* the vSwitch | `FV_NPCAP_DEV` |
+| `FV_WIRESHARK_DIR` | Wireshark folder | `PATH`, then the standard install locations |
+| `FV_MODEM_IP` / `FV_MODEM_USER` | ONT web UI | `192.168.100.1` / `telecomadmin` |
+| `FV_MODEM_PW` | ONT web password — **required**, never committed | none (raises an error) |
+| `FV_TELNET_CREDS` / `FV_TELNET_CREDS_FILE` | telnet creds as `user:pass` | falls back to the web credentials |
+
+```powershell
+# 1. verify the toolchain can actually detect a reply (no hardware needed)
+.\tools\fvselftest.ps1
+
+# 2. point the tools at this machine
+$env:FV_ADAPTER  = 'MonTrunk'
+$env:FV_MODEM_PW = '<ont-web-password>'
+. .\tools\fvconfig.ps1 ; Show-FvConfig      # prints resolved values, never the password
+
+# 3. sweep, then analyse
+.\tools\vlan_scanner.ps1 -Start 1 -End 4094
+.\tools\scan_analyze.ps1 -Pcap C:\Windows\Temp\scan_1_4094.pcapng
+```
+
+> ⚠️ [`do_reboot.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/do_reboot.ps1)
+> is the only **service-interrupting** tool. It now requires explicit
+> confirmation — use `-WhatIf` to preview, `-Force` for unattended runs.
 
 📄 **Full narrative:** [`docs/SESSION_LOG.md`](https://github.com/0xRadikal/Fix-Vlan/blob/main/docs/SESSION_LOG.md)
 · **ISP hand-off:** [`docs/ISP_HANDOFF.md`](https://github.com/0xRadikal/Fix-Vlan/blob/main/docs/ISP_HANDOFF.md)
@@ -276,8 +418,10 @@ Legend: ⭐ = primary/decisive tool · 🔁 = evolutionary variant/iteration · 
 
 | Tool | What it does |
 |------|--------------|
+| ⭐ [`fvselftest.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/fvselftest.ps1) | **Run this first.** Builds a synthetic capture that *provably* contains PADI/PADO/PADR/PADS/PADT, then asserts that every field name and display filter this repo uses finds exactly what it should (22 assertions). Needs only tshark — no ONT, no Npcap, no hardware. **Exit 0 is the precondition for trusting any "0 PADO" result.** |
+| ⭐ [`fvconfig.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/fvconfig.ps1) | **Shared configuration module** (dot-sourced by every tool). Resolves the source MAC, Npcap device, `tshark`/`dumpcap` paths and modem/telnet credentials **at run time** from environment variables or live adapter discovery, and *throws* when a value cannot be resolved — so no placeholder can ever be used as a live value. `Show-FvConfig` prints what was resolved (never the password). See [§8.1](#81--configuration--nothing-sensitive-is-hard-coded). |
 | ⭐ [`vlan_scanner.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/vlan_scanner.ps1) | **The VLAN scanner.** C# P/Invoke to `wpcap.dll`; sends one 802.1Q-tagged `PADI` **per VLAN** on the `MonTrunk` trunk port, encoding the VLAN id in the Host-Uniq tag (`"VL"+hi+lo`) so replies can be attributed. Params `-Start 1 -End 4094`, 8 ms spacing. This is the engine of the full 1–4094 sweep. |
-| ⭐ [`scan_analyze.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/scan_analyze.ps1) | **The analyzer (bug-fixed).** tshark-based; counts `PADO`/`PADS` and extracts VLAN + Host-Uniq. Contains the critical **`pppoed.code` → `pppoe.code`** fix for Wireshark 4.6.5. Usage: `scan_analyze.ps1 -Pcap <capture.pcapng>`. |
+| ⭐ [`scan_analyze.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/scan_analyze.ps1) | **The analyzer (bug-fixed).** tshark-based; counts `PADO`/`PADS` and extracts VLAN + Host-Uniq. Contains the critical **`pppoed.code` → `pppoe.code`** fix for Wireshark 4.6.5 — now applied across **all** analyzer scripts, not just this one (see the [follow-up audit](#️-follow-up-audit-the-fix-was-originally-incomplete)). Usage: `scan_analyze.ps1 -Pcap <capture.pcapng>`. |
 | ⭐ [`positive_control.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/positive_control.ps1) | **Proves the analyzer is not blind.** Injects synthetic `PADO (0x07)` + `PADS (0x65)` frames on VLAN 827 (fake server MAC → our MAC) via `wpcap`, then confirms `scan_analyze.ps1` detects them. Validated `PADO=6/PADS=6`. |
 | ⭐ [`diag_fields.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/diag_fields.ps1) | **Field-name discovery.** Runs the positive-control pcap through both `pppoed.code` and `pppoe.code` filters to prove which field name is correct in tshark 4.6.5. This is how the analyzer bug was pinned down. |
 | ⭐ [`deep_frame_probe.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/deep_frame_probe.ps1) | **Proves our PADIs are well-formed.** Confirms `eth.src==our MAC`, `eth.type==0x8100`, `vlan.etype==0x8863` — i.e. our probes really are correctly VLAN-tagged PPPoE-discovery frames before we conclude "no reply". |
@@ -485,11 +629,23 @@ verified absent from the working tree, the commit blobs, and the live remote:
 | Web-admin password | → `<REDACTED_WEB_PW>` (30 files) |
 | Telnet password(s) | → `<REDACTED_TELNET_PW*>` |
 | GPON serial number | → `<REDACTED_SN>` / `<REDACTED_SN_SUFFIX>` |
-| Host MAC address | → `<REDACTED_MAC>` |
+| Host MAC address | resolved at run time (see §8.1) |
 | Public server IP / hostname | → `<REDACTED_SERVER_IP>` / `<REDACTED_HOSTNAME>` |
 | Server-side secret file paths | genericised |
 
+> **Audit correction.** The first public revision claimed every MAC was masked, but
+> the real host MAC survived as a raw byte array in four scripts
+> (`[byte[]]@(0x..,0x..,...)` in `vlan_scanner.ps1`, `positive_control.ps1`,
+> `poc_send.ps1`, `poc_verify.ps1`) and the Hyper-V vNIC MAC appeared in five more,
+> because the scrubbing pass only matched colon-separated notation. Those literals
+> have been removed — the MAC is now discovered from the adapter at run time, so the
+> masking claim is finally accurate. A machine-specific Npcap device GUID was
+> removed for the same reason.
+
 * Shell helpers read credentials from local `*.env` files **at runtime**; nothing is hard-coded.
+* Passwords come from environment variables (`FV_MODEM_PW`, `FV_TELNET_CREDS`) and a
+  missing value raises an error — the scripts can no longer send a placeholder
+  string as a password and mistake the failed login for an empty response.
 * [`.gitignore`](https://github.com/0xRadikal/Fix-Vlan/blob/main/.gitignore) excludes
   all `*.env`, credential drop-files (`pc.txt`, `mc*.txt`), tokens, and packet
   captures (`*.pcapng`) so they can never be committed.
@@ -499,6 +655,111 @@ verified absent from the working tree, the commit blobs, and the live remote:
 > These scripts are **diagnostic tools for the owner's own equipment**. The default
 > credentials they reference are widely documented vendor defaults; they are masked
 > here purely as good hygiene for a public repo.
+
+### 11.1 · Static-analysis & portability pass
+
+The tree is checked with **PSScriptAnalyzer 1.25.0** plus an AST parse of every
+script. The pass below was mechanical but *verified*, not assumed: each rewrite was
+applied by walking the PowerShell **token stream** (never a blind regex), so words
+such as `Select` inside comments, strings, here-strings, hash keys and property
+accesses were provably left alone, and every file was byte-compared afterwards.
+
+| Finding | Before | After | Why it mattered |
+|---|---|---|---|
+| **Total findings** | **150** | **36** | see the accounting of the remainder below |
+| `PSAvoidUsingComputerNameHardcoded` (Error) | 4 | **0** | the modem IP was baked into `Test-Connection`/`Test-NetConnection` |
+| `PSAvoidUsingCmdletAliases` | 71 → *really* **73** | **0** | `Select`/`Where`/`Sort` are *not* defined in every host; the expanded names always are |
+| `PSUseBOMForUnicodeEncodedFile` | 24 | **0** | the Persian banners rendered as mojibake under Windows PowerShell 5.1, which reads a BOM-less file with the ANSI code page |
+| `PSUseDeclaredVarsMoreThanAssignments` | 13 | **0** | two of these were **real bugs**, see below |
+| `PSAvoidUsingEmptyCatchBlock` | 2 | **0** | the swallowed errors are intentional and are now documented as such |
+
+> **The analyzer itself undercounts, so it was not trusted either.** Run on
+> Linux, PSScriptAnalyzer reported **71** aliases; the true figure is **73**.
+> `Sort`, `Group`, `cat`, `ls`, `sleep` and friends are aliases only on
+> *Windows* PowerShell hosts, so on Linux the rule simply cannot see them
+> (`routes.ps1` and `xray.ps1` each hid one `Sort`). The counts above were
+> therefore re-derived independently by walking the AST token stream and
+> matching on `TokenFlags.CommandName` — which is host-independent — and that
+> count is what the table reports.
+
+Two of the "unused variable" findings were not cosmetic at all:
+
+* **The retry result was discarded.** In `run_311/312/827/unt.ps1` and `vsweep.ps1`
+  a failed dial triggered a second attempt into `$d2`, but the report printed the
+  *first* attempt's `$r1`, so a **successful retry was reported as a failure**.
+  `$r1` is now recomputed from the retry.
+* **A second dial was never reported.** `scenarioB2.ps1` dialled twice on purpose
+  but only ever printed `dial1`; it now prints both.
+
+The modem address is no longer hard-coded anywhere: all **87** occurrences across
+**46** files now resolve through `Get-FvModemIp` (`FV_MODEM_IP`), leaving only the
+single default inside `fvconfig.ps1`.
+
+The **admin account had the same defect, and it was found by the new commit
+hook rather than by reading the code.** `FV_MODEM_USER` was advertised in §8.1 as
+an override, but only 3 of the 33 scripts actually called `Get-FvModemUser`; the
+other 30 posted a literal `UserName=telecomadmin`, so exporting the variable
+changed nothing — a silent no-op of exactly the same shape as the modem-IP bug.
+All **27** login bodies now interpolate `$(Get-FvModemUser)`. Every one of those
+files already dot-sourced `fvconfig.ps1`, which was verified before the change,
+and the override was then confirmed end-to-end (default → `root` → `admin@isp` →
+default).
+
+> **A trap worth recording.** PowerShell variable names are **case-insensitive**, so
+> `$modemIp` and `$ModemIP` are the *same* variable. Adding a naive
+> `$modemIp = Get-FvModemIp` line to the telnet scripts silently **overwrote the
+> caller's `-ModemIP` argument**. Those scripts now use
+> `if (-not $ModemIP) { $ModemIP = Get-FvModemIp }`, and the precedence
+> (explicit argument → `FV_MODEM_IP` → default) is covered by a test.
+
+#### The 36 findings that remain — and why each one stays
+
+These are **not** a backlog. Every one was read at its call site and left in
+place on purpose, because the mechanical "fix" would have made the code worse.
+
+| Rule | Left | Where | Why it stays |
+|---|---|---|---|
+| `PSAvoidUsingPositionalParameters` | 21 | all in `fvselftest.ps1` | Every hit is a call to `Assert-Equal`, a **local three-parameter test helper** defined in that same file (`-Name -Actual -Expected`) — not a cmdlet. `Assert-Equal 'PADI' (Count-Filter …) 1` is the readable form; naming all three would bury the assertions in noise. |
+| `PSUseShouldProcessForStateChangingFunctions` | 5 | `New-TestFrame`, `New-PADI` ×3, `New-PPPoEDisc` | The rule fires on the *verb*, not on behaviour. These are **pure functions**: they write bytes into a `MemoryStream` and `return` a `byte[]`. They touch no file, registry, service or NIC, so `-WhatIf` would be meaningless. (The functions that *do* change state — reboot, VLAN set — already have `ShouldProcess`; see §8.1.) |
+| `PSAvoidGlobalVars` | 4 | `$global:base`, `$global:HWS` (`hwlib.ps1`), `$global:S` (`read_reset_page.ps1`) | Cross-scope reuse **is the feature**. `hwlib.ps1` is dot-sourced by five probes that must share one authenticated modem session; `$global:S` deliberately leaves the logged-in session in the caller's shell for interactive follow-up. Scoping them to `$script:` would break the dot-source contract. |
+| `PSUseApprovedVerbs` | 4 | `HW-Connect`, `HW-Get`, `HW-Try`, `Count-Filter` | Renaming is a **breaking change** to a published API: the `HW-*` helpers are documented in §10 of this file and called from six scripts. `Count-Filter` is a private one-liner inside the self-test. No approved verb conveys "HuaweiWeb-authenticated GET". |
+| `PSUseSingularNouns` | 2 | `Convert-FvMacToBytes`, `Get-FvSrcMacBytes` | The plural is **factually correct** — both return a 6-element `byte[]`, and the singular `…ToByte` would actively mislead a reader into expecting one byte. Renaming would also break four call sites. |
+
+In short: the 4 Errors and every finding that indicated a *real* defect were
+fixed; what remains is 36 style opinions that conflict with either correctness
+or a documented interface, and are recorded here rather than silently churned.
+
+### 11.2 · Commit-time guard against re-leaking live values
+
+Removing the leaked values once is not enough — nothing stopped them coming
+back. [`.githooks/pre-commit`](https://github.com/0xRadikal/Fix-Vlan/blob/main/.githooks/pre-commit)
+scans **only the staged content** and refuses the commit if a live value
+reappears. Enable it once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+It blocks a hard-coded modem IP, an Npcap adapter GUID, any bare GUID, a
+literal password, a real MAC address, a literal `telecomadmin`, an inlined PPPoE
+subscriber account, and any `*.env` file. It deliberately **allows** the
+`Get-Fv*` indirections, the single default inside `fvconfig.ps1`, the
+documentation placeholders (`aa:bb:cc:dd:ee:ff`, `02:00:00:00:00:01`,
+`ff:ff:ff:ff:ff:ff`), `$(Get-FvModemUser)` subexpressions, and descriptive
+comments. Markdown is exempt from the *"which address/account is named"* rules
+only — this report is about this equipment, so the prose may name them — but a
+GUID, MAC or password is still blocked in Markdown too.
+
+The hook is a security control, so it was tested like one rather than assumed to
+work: **13 hostile inputs were all caught and 9 legitimate ones all passed, with
+zero false positives.** Two real defects in the hook itself were found and fixed
+that way — `grep -n` prefixes each candidate with `<lineno>:`, which silently
+defeated a `^\s*#` comment allow-list, and the hook flagged its own pattern
+table until `.githooks/` was exempted.
+
+> `--no-verify` bypasses the hook. That is intentional for a genuine new
+> placeholder, but it means the hook is a **safety net, not a boundary**: the
+> real protection is that no script needs a live value any more.
 
 ---
 
@@ -520,9 +781,163 @@ verified absent from the working tree, the commit blobs, and the live remote:
 
 ---
 
+## 13 · FAQ — Common PPPoE / GPON Questions
+
+<details>
+<summary><strong>What causes PPPoE error 651 on a fiber (GPON) connection?</strong></summary>
+
+Windows **error 651** means the PPPoE client sent a `PADI` (PPPoE Active Discovery
+Initiation) broadcast and **never received a `PADO`** offer. It is a *symptom*, not a
+cause. The real cause is anywhere along this chain:
+
+1. **Wrong or missing 802.1Q VLAN tag** — the ISP expects tagged frames and you are sending untagged (or vice-versa). Sweep with [`vlan_scanner.ps1`](tools/vlan_scanner.ps1).
+2. **Blind capture pipeline** — you *are* getting a `PADO` but your analyzer/filter is not seeing it. Always run [`fvselftest.ps1`](tools/fvselftest.ps1) first.
+3. **Wrong network adapter** — frames leave a different NIC than the one you capture on. Use [`whichnic.ps1`](tools/whichnic.ps1).
+4. **No upstream data path at the PON layer** — the ONU is registered but has **no data-service GEM port / T-CONT**, so the `PADI` is discarded before it reaches the BRAS. **This was the cause in this repository's case** — see [§6](#6--root-cause-verified-not-guessed).
+5. **Genuinely wrong credentials** — but note this produces a *different* failure (you would get `PADO`/`PADS` and then fail in PPP authentication, typically error **691**, not 651).
+
+</details>
+
+<details>
+<summary><strong>My ONU is in state O5 with good optical power, so why is there no internet?</strong></summary>
+
+**`O5` only proves the ONU completed PLOAM ranging and is operational at the
+*transmission* layer.** It says nothing about whether a *service* was provisioned.
+
+For traffic to flow, the OLT must additionally push, via **OMCI**:
+
+- a **T-CONT** (upstream bandwidth allocation),
+- a **GEM port** mapped to that T-CONT for user data,
+- a **service VLAN** and a **bridge/mapper** binding the GEM to the UNI port.
+
+If the operator registered your ONU (giving you `O5` and an ONU-ID) but never
+completed the *data-service* half, you get exactly this signature: perfect optics,
+healthy PON state, **and zero traffic**. See [§5](#5--key-findings) and [§6](#6--root-cause-verified-not-guessed).
+
+</details>
+
+<details>
+<summary><strong>How do I find out which VLAN ID my ISP uses for PPPoE?</strong></summary>
+
+Sweep it empirically. The toolkit sends a tagged `PADI` on **every** VLAN ID from
+**1 to 4094** and watches for a `PADO`:
+
+```powershell
+pwsh -File tools/fvselftest.ps1     # 1. prove the analyzer is NOT blind
+pwsh -File tools/vlan_scanner.ps1   # 2. sweep 1-4094
+```
+
+Each probe stamps a **Host-Uniq** tag of `"VL" + <vlan-hi> + <vlan-lo>` (VLAN 827 →
+`564c033b`), so a returning `PADO` tells you **exactly** which VLAN answered — even
+if several replies arrive out of order.
+
+⚠️ **A silent sweep only means something if your positive control passed.** That is
+why the self-test exists and why it must be run first.
+
+</details>
+
+<details>
+<summary><strong>Can a firmware upgrade on my ONT fix this?</strong></summary>
+
+**No** — not for this class of fault. The missing GEM port / T-CONT / service VLAN
+is **pushed to the ONU by the OLT over OMCI**. It is operator-side configuration
+state, not ONT-side firmware. Reflashing, factory-resetting, or replacing the ONT
+cannot create a service the OLT never provisioned.
+
+</details>
+
+<details>
+<summary><strong>Is this only useful for Huawei HG8310M?</strong></summary>
+
+No. The **PPPoE Discovery and 802.1Q layers are vendor-neutral** — the VLAN sweep,
+frame builder and analyzer work against any PPPoE Access Concentrator.
+
+Only the **device-readout** tools (HTTP endpoints and the telnet engineering CLI) are
+Huawei-specific, and they were developed against an **HG8310M**. Other Huawei ONTs
+(HG8010, HG8240, HG8245, HG8145) commonly expose similar endpoints, but this is
+**not verified here** — treat it as untested.
+
+</details>
+
+<details>
+<summary><strong>Will this reconfigure or damage my modem or my ISP's equipment?</strong></summary>
+
+The diagnostic tools are **read-only**: they send standard PPPoE Discovery frames
+and read state over HTTP/telnet. They do **not** reprovision an OLT.
+
+Two tools *do* change device state and are named accordingly — `do_reboot.ps1` and
+the config-backup/restore paths. Review any such script before running it, and read
+[`SECURITY.md`](SECURITY.md) first.
+
+⚠️ **Only run this against a line you own or administer.**
+
+</details>
+
+<details>
+<summary><strong>Where are the credentials stored? Is anything secret committed?</strong></summary>
+
+Nothing secret is committed, by design:
+
+- Every sensitive value is read from an **`FV_*` environment variable** through [`tools/fvconfig.ps1`](tools/fvconfig.ps1).
+- `Get-FvModemPassword` **throws** rather than falling back to a default.
+- A **[pre-commit leak guard](.githooks/pre-commit)** blocks any commit containing a modem IP, adapter GUID, real MAC address, literal account name, inline PPPoE credential, or a `*.env` file.
+- Everything in the documentation is masked as `<REDACTED_*>`.
+
+See [§11 · Security & Privacy](#11--security--privacy) and [`SECURITY.md`](SECURITY.md).
+
+</details>
+
+---
+
+## 14 · Glossary
+
+| Term | Meaning |
+|------|---------|
+| **PPPoE** | Point-to-Point Protocol over Ethernet — the dial-up-style session most DSL/fiber ISPs use to authenticate a subscriber. |
+| **PADI / PADO / PADR / PADS / PADT** | The five PPPoE Discovery packet types (codes `0x09`, `0x07`, `0x19`, `0x65`, `0xa7`). The client broadcasts `PADI`; a server must answer `PADO`. |
+| **Error 651** | Windows dial-up error meaning "the modem reported an error" — in practice, **no `PADO` was received**. |
+| **802.1Q / VLAN tag** | A 4-byte Ethernet header (TPID `0x8100`) carrying a 12-bit VLAN ID (1–4094). Many ISPs require a specific ID. |
+| **GPON** | Gigabit Passive Optical Network — the fiber access technology (ITU-T G.984). |
+| **ONT / ONU** | Optical Network Terminal / Unit — the fiber modem at the subscriber's premises. |
+| **OLT** | Optical Line Terminal — the operator-side device that controls every ONU on the PON. |
+| **PLOAM state O1–O5** | The ONU activation state machine. **`O5` = operational**, i.e. ranged and running — but *not* necessarily provisioned with a data service. |
+| **OMCI** | ONU Management and Control Interface — the protocol the **OLT** uses to configure the ONU. Service config is pushed *down*, never set locally. |
+| **GEM port** | GPON Encapsulation Method port — a logical channel carrying user traffic. **No GEM port ⇒ no data path.** |
+| **T-CONT** | Transmission Container — the upstream bandwidth allocation an ONU needs in order to send. |
+| **BRAS / BNG** | Broadband Remote Access Server — the box that actually terminates PPPoE and answers `PADO`. |
+| **Npcap** | The Windows packet-capture driver used to send/receive raw frames. |
+| **Host-Uniq** | A PPPoE tag echoed back by the server; this toolkit encodes the probed VLAN ID into it to correlate replies. |
+
+---
+
+## 15 · Contributing, License & Citation
+
+| | |
+|---|---|
+| 🤝 **Contributing** | See [`CONTRIBUTING.md`](CONTRIBUTING.md). The rule is *claims must be provable, not plausible* — bring a packet capture or a CLI transcript. |
+| 🐛 **Report a bug / get help** | Use the [issue templates](https://github.com/0xRadikal/Fix-Vlan/issues/new/choose). **Redact all secrets first.** |
+| 🔒 **Security** | See [`SECURITY.md`](SECURITY.md). Please report vulnerabilities **privately**. |
+| 📜 **License** | [MIT](LICENSE) — free to use, modify and distribute. |
+| 🤗 **Code of Conduct** | [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) |
+| 📚 **Citation** | Machine-readable metadata in [`CITATION.cff`](CITATION.cff). GitHub renders a "Cite this repository" button from it. |
+
+### If this saved you time
+
+If this toolkit or the case study helped you diagnose your own line, please
+**⭐ star the repository** — it helps other people stuck on error 651 find it.
+
+**Keywords:** PPPoE, PPPoE error 651, no PADO, PADI, PPPoE discovery, GPON, PON,
+ONU, ONT, OLT, OMCI, GEM port, T-CONT, 802.1Q, VLAN tagging, VLAN scanner,
+VLAN sweep, fiber troubleshooting, ISP provisioning, Huawei HG8310M, Npcap,
+tshark, Wireshark, packet analysis, PowerShell networking, network diagnostics.
+
+---
+
 <div align="center">
 
 *Built with a bottom-up, evidence-first methodology — no guessing, every claim backed by a captured frame or a device-CLI readout.*
+
+**[⬆ Back to top](#fix-vlan--pppoe-over-gpon-fiber-diagnostics-toolkit)**
 
 </div>
 

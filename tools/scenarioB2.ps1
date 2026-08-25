@@ -1,7 +1,8 @@
+. "$PSScriptRoot\fvconfig.ps1"
 $ErrorActionPreference='SilentlyContinue'
-$dc="C:\Program Files\Wireshark\dumpcap.exe"
-$ts="C:\Program Files\Wireshark\tshark.exe"
-$gm = (Get-NetAdapter -IncludeHidden | Where {$_.Name -match 'MonTrunk'}).InterfaceGuid
+$dc=(Get-FvDumpcap)
+$ts=(Get-FvTshark)
+$gm = (Get-NetAdapter -IncludeHidden | Where-Object {$_.Name -match 'MonTrunk'}).InterfaceGuid
 $ifm = "\Device\NPF_$gm"
 $pm="C:\Windows\Temp\bmon2.pcapng"
 Remove-Item $pm -ErrorAction SilentlyContinue
@@ -17,13 +18,15 @@ Start-Sleep 3
 rasdial "Broadband Connection" /disconnect | Out-Null
 Start-Sleep 1
 $d2 = rasdial "Broadband Connection" $cr[0] $cr[1] 2>&1
+# BUGFIX: only dial1 used to be reported even though a second dial was made.
 Write-Output "=== dial1: $([string]::Join(' ',$d1) -replace '\s+',' ' -replace 'For more help.*','')"
+Write-Output "=== dial2: $([string]::Join(' ',$d2) -replace '\s+',' ' -replace 'For more help.*','')"
 Wait-Process -Id $cm.Id -Timeout 28 -ErrorAction SilentlyContinue
 Start-Sleep 2
 Write-Output "=== MonTrunk total frames: $((& $ts -r $pm -T fields -e frame.number 2>$null | Measure-Object).Count) ==="
 Write-Output "=== ALL PPPoE frames on trunk (code + vlan + src) ==="
-& $ts -r $pm -Y "pppoed" -T fields -e frame.number -e pppoed.code -e vlan.id -e eth.src 2>$null
+& $ts -r $pm -Y "pppoed" -T fields -e frame.number -e pppoe.code -e vlan.id -e eth.src 2>$null
 Write-Output "=== PADO(0x07)? ==="
-& $ts -r $pm -Y "pppoed.code==0x07" -T fields -e frame.number -e vlan.id -e eth.src 2>$null
+& $ts -r $pm -Y "pppoe.code==0x07" -T fields -e frame.number -e vlan.id -e eth.src 2>$null
 Write-Output "=== distinct vlan ids ==="
 & $ts -r $pm -Y "vlan" -T fields -e vlan.id 2>$null | Sort-Object -Unique

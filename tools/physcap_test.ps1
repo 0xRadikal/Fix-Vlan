@@ -1,8 +1,9 @@
 param([int]$Vlan=827)
+. "$PSScriptRoot\fvconfig.ps1"
 $ErrorActionPreference='SilentlyContinue'
-$dc="C:\Program Files\Wireshark\dumpcap.exe"
-$ts="C:\Program Files\Wireshark\tshark.exe"
-$srcmac='<REDACTED_MAC>'
+$dc=(Get-FvDumpcap)
+$ts=(Get-FvTshark)
+$srcmac = Get-FvSrcMac
 $cr=Get-Content C:\Windows\Temp\pc.txt
 
 # 1) Disable MonTrunk so RAS cannot dial on it (PPPoE ignores L3 bindings, only way is disable)
@@ -16,7 +17,7 @@ $vlnow = (Get-VMNetworkAdapterVlan -ManagementOS -VMNetworkAdapterName 'PPPoE-VL
 Write-Output "=== VLAN=$Vlan mode=$($vlnow.OperationMode) access=$($vlnow.AccessVlanId) | MonTrunk disabled ==="
 
 # 3) Capture on PHYSICAL Realtek (outside vSwitch) - should see the tag the vSwitch adds
-$gp=(Get-NetAdapter -IncludeHidden | Where {$_.Name -eq 'Ethernet'}).InterfaceGuid
+$gp=(Get-NetAdapter -IncludeHidden | Where-Object {$_.Name -eq 'Ethernet'}).InterfaceGuid
 $ifp="\Device\NPF_$gp"
 $pp="C:\Windows\Temp\phys_$Vlan.pcapng"
 Remove-Item $pp -ErrorAction SilentlyContinue
@@ -38,10 +39,10 @@ Start-Sleep 1
 $total = (& $ts -r $pp -T fields -e frame.number 2>$null | Measure-Object).Count
 Write-Output "phys total frames: $total"
 Write-Output "--- our PADI (0x09) : frame,vlan,ethtype,src ---"
-& $ts -r $pp -Y "eth.src==$srcmac && pppoed.code==0x09" -T fields -e frame.number -e vlan.id -e eth.type -e eth.src 2>$null
+& $ts -r $pp -Y "eth.src==$srcmac && pppoe.code==0x09" -T fields -e frame.number -e vlan.id -e eth.type -e eth.src 2>$null
 Write-Output "--- ANY inbound PADO(0x07)/PADS(0x65) ---"
-& $ts -r $pp -Y "pppoed.code==0x07 || pppoed.code==0x65" -T fields -e frame.number -e pppoed.code -e vlan.id -e eth.src 2>$null
-$pado=(& $ts -r $pp -Y "pppoed.code==0x07" 2>$null | Measure-Object).Count
+& $ts -r $pp -Y "pppoe.code==0x07 || pppoe.code==0x65" -T fields -e frame.number -e pppoe.code -e vlan.id -e eth.src 2>$null
+$pado=(& $ts -r $pp -Y "pppoe.code==0x07" 2>$null | Measure-Object).Count
 $anyIn=(& $ts -r $pp -Y "pppoed && eth.src!=$srcmac" 2>$null | Measure-Object).Count
 Write-Output "=== RESULT VLAN=$Vlan PADO=$pado otherPPPoED=$anyIn ==="
 

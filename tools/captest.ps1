@@ -1,7 +1,8 @@
+﻿. "$PSScriptRoot\fvconfig.ps1"
 [Console]::OutputEncoding=[System.Text.Encoding]::UTF8
 $ErrorActionPreference='SilentlyContinue'
-$dc="C:\Program Files\Wireshark\dumpcap.exe"
-$if="\Device\NPF_{F9893F43-53C1-407A-95EC-B62E182DAF62}"
+$dc=(Get-FvDumpcap)
+$if=(Get-FvNpcapDevicePhysical)
 $cap="C:\Windows\Temp\t.pcapng"
 Remove-Item $cap -EA SilentlyContinue
 # تست dumpcap با خروجی خطا به فایل
@@ -10,6 +11,6 @@ $p=Start-Process -FilePath $dc -ArgumentList @('-i',$if,'-w',$cap,'-a','duration
 $p.WaitForExit(8000) | Out-Null
 Write-Output "exited=$($p.HasExited) exitcode=$($p.ExitCode)"
 Write-Output "### stderr dumpcap ###"
-Get-Content $err -EA SilentlyContinue | Select -First 15
+Get-Content $err -EA SilentlyContinue | Select-Object -First 15
 Write-Output "### file ###"
 if(Test-Path $cap){ "SIZE=" + (Get-Item $cap).Length } else { "NO_FILE" }

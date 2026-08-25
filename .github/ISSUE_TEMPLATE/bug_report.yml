@@ -1,0 +1,85 @@
+name: "🐛 Bug report"
+description: "A tool crashes, misreports, or behaves incorrectly"
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Before you post
+
+        ⚠️ **Redact every secret.** Replace credentials, ONU serial numbers,
+        MAC addresses, public IPs and hostnames with `<REDACTED_*>` — exactly
+        as the README does.
+
+  - type: input
+    id: tool
+    attributes:
+      label: Which tool?
+      placeholder: "tools/vlan_scanner.ps1"
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What actually happened?
+      description: "Paste the full output (redacted)."
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1. `git config core.hooksPath .githooks`
+        2. `$env:FV_... = '...'`
+        3. `pwsh -File tools/...`
+    validations:
+      required: true
+
+  - type: textarea
+    id: selftest
+    attributes:
+      label: "Output of `pwsh -File tools/fvselftest.ps1`"
+      description: "This tells us whether the toolchain itself is trustworthy."
+      render: text
+    validations:
+      required: true
+
+  - type: input
+    id: psversion
+    attributes:
+      label: PowerShell version
+      description: "Output of `$PSVersionTable.PSVersion`"
+      placeholder: "5.1.19041.4522"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - "Windows 11"
+        - "Windows 10"
+        - "Windows Server"
+        - "Linux (pwsh 7+)"
+        - "macOS (pwsh 7+)"
+    validations:
+      required: true
+
+  - type: input
+    id: hardware
+    attributes:
+      label: ONT / modem model (if relevant)
+      placeholder: "Huawei HG8310M"

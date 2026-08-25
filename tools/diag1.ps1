@@ -1,7 +1,8 @@
+. "$PSScriptRoot\fvconfig.ps1"
 $ErrorActionPreference='SilentlyContinue'
-$dc="C:\Program Files\Wireshark\dumpcap.exe"
-$ts="C:\Program Files\Wireshark\tshark.exe"
-$if='\Device\NPF_{F9893F43-53C1-407A-95EC-B62E182DAF62}'
+$dc=(Get-FvDumpcap)
+$ts=(Get-FvTshark)
+$if=(Get-FvNpcapDevicePhysical)
 $pcap="C:\Windows\Temp\diag1.pcapng"
 Remove-Item $pcap -ErrorAction SilentlyContinue
 # start capture in background
@@ -18,7 +19,7 @@ Write-Output ($dial -join "`n")
 Wait-Process -Id $cap.Id -Timeout 25 -ErrorAction SilentlyContinue
 Start-Sleep -Seconds 2
 Write-Output "### PPPoE Discovery frames (0x8863) ###"
-& $ts -r $pcap -Y "pppoed" -T fields -e frame.number -e eth.src -e eth.dst -e pppoed.code -e vlan.id 2>$null
+& $ts -r $pcap -Y "pppoed" -T fields -e frame.number -e eth.src -e eth.dst -e pppoe.code -e vlan.id 2>$null
 Write-Output "### Frame count total ###"
 (& $ts -r $pcap -T fields -e frame.number 2>$null | Measure-Object).Count
 Write-Output "### Any VLAN tags at all? ###"

@@ -2,9 +2,13 @@
 # Logs in as telecomadmin, then issues ONLY safe read/help commands to learn the CLI.
 # NOTHING is changed. Every command sent is echoed to output for full auditability.
 param(
-  [string]$ModemIP="192.168.100.1",
+  [string]$ModemIP,
   [int]$Port=23
 )
+. "$PSScriptRoot\fvconfig.ps1"
+# NOTE: PowerShell variable names are case-insensitive, so a plain `$modemIp = ...`
+# here would clobber whatever the caller passed as -ModemIP. Only fill the default.
+if (-not $ModemIP) { $ModemIP = Get-FvModemIp }
 $ErrorActionPreference='SilentlyContinue'
 
 # credentials pulled from a local file on Windows (never printed): C:\Windows\Temp\mc.txt line0=user line1=pass

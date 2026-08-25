@@ -1,4 +1,12 @@
-param([int]$Start=1, [int]$End=4094)
+﻿param(
+    [ValidateRange(1,4094)][int]$Start=1,
+    [ValidateRange(1,4094)][int]$End=4094,
+    # Inter-frame gap. Start-Sleep cannot resolve finer than the Windows timer
+    # tick (~15.6 ms by default), so the real gap is >= this value, never less.
+    [ValidateRange(1,1000)][int]$GapMs=8
+)
+if ($End -lt $Start) { throw "End ($End) must be >= Start ($Start)." }
+. "$PSScriptRoot\fvconfig.ps1"
 $ErrorActionPreference='Stop'
 $src = @'
 using System;
@@ -30,33 +38,66 @@ function New-PADI([int]$vlan,[byte[]]$srcmac){
     $f=$ms.ToArray();if($f.Length -lt 60){$f+=New-Object byte[] (60-$f.Length)};return ,$f
 }
 
-$dc="C:\Program Files\Wireshark\dumpcap.exe"
-$dev="\Device\NPF_{E48B3EFA-6CE6-49C6-84F0-69470E684ADD}"   # MonTrunk trunk port
-$srcmac=[byte[]]@(0xc8,0x5b,0x76,0x27,0x07,0x9f)
+$dc=(Get-FvDumpcap)
+$dev=(Get-FvNpcapDevice)   # MonTrunk trunk port
+$srcmac=(Get-FvSrcMacBytes)
 $pm="C:\Windows\Temp\scan_$Start`_$End.pcapng"
 Remove-Item $pm -ErrorAction SilentlyContinue
 
 # capture ONLY inbound PPPoE discovery replies would be ideal, but keep full PPPoE to also see tags.
 # Filter at capture: PPPoE discovery ethertype (tagged or not). Npcap BPF sees tagged as vlan; use broad filter.
-$dur = [int](($End-$Start+1)*0.01 + 20)   # ~10ms/vlan + 20s margin
+#
+# Capture window sizing — the original formula assumed a 10 ms loop step:
+#     $dur = ($End-$Start+1)*0.01 + 20
+# but Start-Sleep is quantised to the Windows timer tick (~15.6 ms unless some
+# other process has raised the timer resolution). At 15.6 ms a full 1..4094
+# sweep needs 4 + 4094*0.0156 + 6 = ~74 s, while the formula only asked dumpcap
+# for 61 s: the capture stopped ~14 s (about 19% of the sweep) BEFORE the last
+# PADIs were sent, so a reply to a high VLAN could never have been recorded.
+#
+# Size the window from the worst-case tick instead, and keep a 50% + 20 s margin.
+$vlanCount   = $End - $Start + 1
+$tickMs      = 15.6                                    # worst-case Windows granularity
+$effGapMs    = [Math]::Max($GapMs, $tickMs)
+$preRollSec  = 4                                       # dumpcap startup settle
+$postRollSec = 6                                       # let late replies arrive
+$loopSec     = $vlanCount * $effGapMs / 1000.0
+$dur         = [int][Math]::Ceiling(($preRollSec + $loopSec + $postRollSec) * 1.5 + 20)
+Write-Output ("capture window: {0}s (vlans={1}, gap>={2:N1}ms, est. sweep {3:N1}s)" -f $dur, $vlanCount, $effGapMs, $loopSec)
 $cm=Start-Process -FilePath $dc -ArgumentList @('-i',$dev,'-w',$pm,'-a',"duration:$dur") -PassThru -WindowStyle Hidden
 Start-Sleep 4
 
 $h=[Pcap]::Open($dev)
 if($h -eq [IntPtr]::Zero){ Write-Output "OPEN_FAIL"; exit 1 }
 $sent=0
+$failed=0
+$swLoop=[System.Diagnostics.Stopwatch]::StartNew()
 for($v=$Start; $v -le $End; $v++){
     $frame=New-PADI -vlan $v -srcmac $srcmac
-    [Pcap]::SendOn($h,$frame) | Out-Null
+    # pcap_sendpacket returns 0 on success, -1 on failure. The original code
+    # discarded this, so a NIC that silently refused every injection looked
+    # identical to a successful sweep that simply got no answer.
+    if([Pcap]::SendOn($h,$frame) -ne 0){ $failed++ }
     $sent++
-    Start-Sleep -Milliseconds 8
+    Start-Sleep -Milliseconds $GapMs
 }
+$swLoop.Stop()
 [Pcap]::Close($h)
-Write-Output "sent $sent PADIs (VLAN $Start..$End)"
+Write-Output ("sent $sent PADIs (VLAN $Start..$End) in {0:N1}s; send_failures=$failed" -f $swLoop.Elapsed.TotalSeconds)
+if($failed -gt 0){
+    Write-Output "WARNING: $failed of $sent injections failed — a '0 PADO' result from this run is NOT trustworthy."
+}
 # give OLT/BRAS time to answer the last ones
 Start-Sleep 6
 # stop capture
 Stop-Process -Id $cm.Id -Force -ErrorAction SilentlyContinue
 Start-Sleep 2
-Write-Output ("capture file: " + $pm + " size=" + ((Get-Item $pm).Length))
+if(Test-Path $pm){
+    Write-Output ("capture file: " + $pm + " size=" + ((Get-Item $pm).Length))
+} else {
+    # Previously this threw a null-reference error that SilentlyContinue hid,
+    # leaving the operator to believe a capture existed when it did not.
+    Write-Output ("ERROR: capture file was never created: " + $pm)
+    Write-Output "Check that dumpcap can open the device (run: dumpcap -D) and that you are elevated."
+}
 Write-Output "SCAN_SEGMENT_DONE $Start-$End"

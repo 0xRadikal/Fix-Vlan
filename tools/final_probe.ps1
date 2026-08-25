@@ -1,11 +1,12 @@
+. "$PSScriptRoot\fvconfig.ps1"
 $ErrorActionPreference='SilentlyContinue'
-$dc="C:\Program Files\Wireshark\dumpcap.exe"
-$ts="C:\Program Files\Wireshark\tshark.exe"
+$dc=(Get-FvDumpcap)
+$ts=(Get-FvTshark)
 $cr=Get-Content C:\Windows\Temp\pc.txt
 $v=827
 Set-VMNetworkAdapterVlan -ManagementOS -VMNetworkAdapterName 'PPPoE-VLAN827' -Access -VlanId $v | Out-Null
 Start-Sleep 3
-$gm=(Get-NetAdapter -IncludeHidden | Where {$_.Name -eq 'vEthernet (MonTrunk)'}).InterfaceGuid
+$gm=(Get-NetAdapter -IncludeHidden | Where-Object {$_.Name -eq 'vEthernet (MonTrunk)'}).InterfaceGuid
 $ifm="\Device\NPF_$gm"
 $pm="C:\Windows\Temp\finalprobe.pcapng"
 Remove-Item $pm -ErrorAction SilentlyContinue
@@ -25,6 +26,6 @@ Start-Sleep 1
 $total=(& $ts -r $pm 2>$null | Measure-Object).Count
 Write-Output "PPPoE frames captured (filtered): $total"
 Write-Output "--- every PPPoE frame: code | vlan | src | dst ---"
-& $ts -r $pm -T fields -e pppoed.code -e vlan.id -e eth.src -e eth.dst 2>$null
+& $ts -r $pm -T fields -e pppoe.code -e vlan.id -e eth.src -e eth.dst 2>$null
 Set-VMNetworkAdapterVlan -ManagementOS -VMNetworkAdapterName 'PPPoE-VLAN827' -Untagged | Out-Null
 Write-Output "restored untagged"

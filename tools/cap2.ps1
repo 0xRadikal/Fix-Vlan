@@ -1,7 +1,8 @@
+﻿. "$PSScriptRoot\fvconfig.ps1"
 [Console]::OutputEncoding=[System.Text.Encoding]::UTF8
 $ErrorActionPreference='SilentlyContinue'
-$dc="C:\Program Files\Wireshark\dumpcap.exe"
-$if="\Device\NPF_{F9893F43-53C1-407A-95EC-B62E182DAF62}"
+$dc=(Get-FvDumpcap)
+$if=(Get-FvNpcapDevicePhysical)
 $cap="C:\Windows\Temp\pppoe1.pcapng"
 Remove-Item $cap -EA SilentlyContinue
 $cr=Get-Content C:\Windows\Temp\pc.txt; $u=$cr[0]; $p=$cr[1]

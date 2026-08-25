@@ -1,17 +1,34 @@
 # READ-ONLY telnet login attempt with prompt-driven flow + credential fallback list.
 # Tries multiple known Huawei ONT telnet cred pairs. On success, runs '?' to learn CLI, then 'su' probe.
 # NOTHING is changed (only '?' help + display). Every step audited.
-param([string]$ModemIP="192.168.100.1",[int]$Port=23)
+param([string]$ModemIP,[int]$Port=23)
+. "$PSScriptRoot\fvconfig.ps1"
+# NOTE: PowerShell variable names are CASE-INSENSITIVE, so $modemIp and $ModemIP
+# are the SAME variable. Assigning $modemIp here would silently clobber a value
+# the caller passed via -ModemIP. Only fill it in when the caller left it empty.
+if (-not $ModemIP) { $ModemIP = Get-FvModemIp }
 $ErrorActionPreference='SilentlyContinue'
 
-# candidate telnet creds (user,pass). Order: most likely first per research.
-$creds = @(
-  @('<TELNET_USER>','<REDACTED_TELNET_PW>'),
-  @('telecomadmin','<REDACTED_WEB_PW>'),
-  @('admin','<REDACTED_TELNET_PW4>'),
-  @('<TELNET_USER>','<REDACTED_TELNET_PW2>'),
-  @('admin','<REDACTED_TELNET_PW3>')
-)
+# Candidate telnet creds. Supply them at run time - never hard-code credentials.
+#   FV_TELNET_CREDS      = 'user1:pass1,user2:pass2'  (comma or semicolon separated)
+#   FV_TELNET_CREDS_FILE = path to a file with one 'user:pass' per line
+# Falls back to the modem web credentials (FV_MODEM_USER / FV_MODEM_PW) when unset.
+# The published version shipped '<TELNET_USER>' / '<REDACTED_TELNET_PW>' literals,
+# which can never authenticate against the ONT.
+$creds = @()
+if ($env:FV_TELNET_CREDS_FILE -and (Test-Path $env:FV_TELNET_CREDS_FILE)) {
+  foreach ($line in (Get-Content $env:FV_TELNET_CREDS_FILE)) {
+    if ($line -match '^\s*([^:#\s]+)\s*:\s*(.+?)\s*$') { $creds += , @($Matches[1], $Matches[2]) }
+  }
+} elseif ($env:FV_TELNET_CREDS) {
+  foreach ($pair in ($env:FV_TELNET_CREDS -split '[;,]')) {
+    if ($pair -match '^\s*([^:\s]+)\s*:\s*(.+?)\s*$') { $creds += , @($Matches[1], $Matches[2]) }
+  }
+}
+if (-not $creds.Count) {
+  try   { $creds = @(, @((Get-FvModemUser), (Get-FvModemPassword))) }
+  catch { throw "No telnet credentials. Set FV_TELNET_CREDS='user:pass', FV_TELNET_CREDS_FILE, or FV_MODEM_PW." }
+}
 
 function Read-All($stream,$ms=1500){
   $sb=New-Object System.Text.StringBuilder;$buf=New-Object byte[] 4096
@@ -43,7 +60,7 @@ foreach($c in $creds){
     $ns=$tcp.GetStream();Negotiate $ns
     $b=Read-All $ns 1500   # expect "Login:"
     Send-Line $ns $u
-    $r1=Read-All $ns 1200  # expect "Password:"
+    $null=Read-All $ns 1200  # drain the "Password:" prompt; content unused
     Send-Line $ns $p
     $r2=Read-All $ns 1800  # shell prompt OR error
     if($r2 -match 'wrong|incorrect|invalid|fail'){

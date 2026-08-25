@@ -1,6 +1,8 @@
 . C:\Windows\Temp\hwlib.ps1
 $ErrorActionPreference='SilentlyContinue'
-try { HW-Connect | Out-Null } catch {}
+# Intentionally non-fatal: if login fails the pages below simply return empty
+# and the script reports nothing found, which is the desired diagnostic output.
+try { HW-Connect | Out-Null } catch { Write-Debug "HW-Connect failed: $($_.Exception.Message)" }
 Start-Sleep -Milliseconds 500
 
 Write-Output "===== DEVICE INFO (SN / model / versions) ====="

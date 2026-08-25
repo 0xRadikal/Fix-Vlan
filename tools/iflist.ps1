@@ -1,5 +1,6 @@
+. "$PSScriptRoot\fvconfig.ps1"
 $ErrorActionPreference='SilentlyContinue'
-$dc="C:\Program Files\Wireshark\dumpcap.exe"
+$dc=(Get-FvDumpcap)
 Write-Output "### dumpcap interfaces ###"
 & $dc -D 2>$null
 Write-Output "### Map: NetAdapter name -> GUID ###"
