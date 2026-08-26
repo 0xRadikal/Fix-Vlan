@@ -1,6 +1,6 @@
 <div align="center">
 
-# Fix-Vlan — جعبه‌ابزار عیب‌یابی PPPoE روی فیبر نوری GPON
+# عیب‌یابی PPPoE و VLAN و GPON — رفع خطای 651 روی فیبر نوری
 
 ### رفع خطای ۶۵۱ در PPPoE · عیب‌یابی «نبود PADO» · جاروب VLAN از ۱ تا ۴۰۹۴ · تحلیل GPON / ONU / OLT
 
@@ -23,7 +23,7 @@
 
 ---
 
-**Fix-Vlan** یک **جعبه‌ابزار متن‌باز برای عیب‌یابی PPPoE و فیبر نوری GPON** روی ویندوز است
+**PPPoE VLAN GPON Diagnostics** یک **جعبه‌ابزار متن‌باز برای عیب‌یابی PPPoE و فیبر نوری GPON** روی ویندوز است
 که با **PowerShell** نوشته شده. با آن می‌فهمید *چرا* یک خط فیبر وصل نمی‌شود — وقتی مودم
 نوری لینک سالم نشان می‌دهد اما **اتصال PPPoE با خطای ۶۵۱ ویندوز شکست می‌خورد** و
 **هیچ بستهٔ `PADO`ای برنمی‌گردد**.
@@ -60,7 +60,7 @@
 > **پوشانده (masked)** شده است (`<REDACTED_*>`). بخش [§۱۱](#۱۱--امنیت-و-حریم-خصوصی) را ببینید.
 
 > 📄 **سند تحویل به اپراتور:** برای ارائهٔ مستقیم به ISP، سند دوزبانهٔ
-> [`docs/ISP_HANDOFF.md`](https://github.com/0xRadikal/Fix-Vlan/blob/main/docs/ISP_HANDOFF.md)
+> [`docs/ISP_HANDOFF.md`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/docs/ISP_HANDOFF.md)
 > را ببینید.
 
 ---
@@ -73,8 +73,8 @@
 
 ```powershell
 # ۰. کلون کنید و نگهبان جلوگیری از لو رفتن مقادیر واقعی را فعال کنید (توصیه‌شده)
-git clone https://github.com/0xRadikal/Fix-Vlan.git
-cd Fix-Vlan
+git clone https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics.git
+cd pppoe-vlan-gpon-diagnostics
 git config core.hooksPath .githooks
 
 # ۱. نخست: اثبات کنید مجموعه‌ابزار واقعاً می‌تواند یک پاسخ را تشخیص دهد.
@@ -177,9 +177,9 @@ Npcap دیده نمی‌شود، یک vNIC مدیریتی دوم در **حالت
 
 | # | اصل | چگونه اعمال شد |
 |---|-----|----------------|
-| ۱ | **کنترل مثبت** | پیش از اعتماد به هر نتیجهٔ «۰ PADO»، فریم‌های مصنوعی `PADO`/`PADS` روی VLAN 827 تزریق شد تا **اثبات شود آشکارساز کور نیست** (نگاه کنید به [`positive_control.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/positive_control.ps1)). |
+| ۱ | **کنترل مثبت** | پیش از اعتماد به هر نتیجهٔ «۰ PADO»، فریم‌های مصنوعی `PADO`/`PADS` روی VLAN 827 تزریق شد تا **اثبات شود آشکارساز کور نیست** (نگاه کنید به [`positive_control.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/positive_control.ps1)). |
 | ۲ | **هم‌سنجی بین‌لایه‌ای** | نتیجهٔ جاروب لایهٔ ۲ با شمارنده‌های مهندسی GPON خودِ مودم روی تلنت مقایسه شد — دو منبع مستقل که با هم می‌خوانند. |
-| ۳ | **اثبات درست‌ساخت بودن** | پیش از نتیجه‌گیری «پاسخی نیست»، خودِ `PADI`های ما به‌درستی با تگ 802.1Q راستی‌آزمایی شدند (`eth.type==0x8100`, `vlan.etype==0x8863`) (نگاه کنید به [`deep_frame_probe.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/deep_frame_probe.ps1)). |
+| ۳ | **اثبات درست‌ساخت بودن** | پیش از نتیجه‌گیری «پاسخی نیست»، خودِ `PADI`های ما به‌درستی با تگ 802.1Q راستی‌آزمایی شدند (`eth.type==0x8100`, `vlan.etype==0x8863`) (نگاه کنید به [`deep_frame_probe.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/deep_frame_probe.ps1)). |
 | ۴ | **راستی‌آزمایی نام فیلد** | خودِ فیلدهای فیلترِ tshark راستی‌آزمایی شدند — که یک باگ واقعی در آنالایزر را آشکار کرد (پایین‌تر). |
 
 ### 🐞 باگ آنالایزری که پیدا و اصلاح شد
@@ -334,14 +334,14 @@ upstreamی برای عبور یک `PADI` وجود ندارد.
 `PADI` هرگز به BRAS نمی‌رسد و هیچ `PADO`ای برنمی‌گردد.
 
 > 📄 نسخهٔ آمادهٔ ارائه به اپراتور (دوزبانه) در
-> [`docs/ISP_HANDOFF.md`](https://github.com/0xRadikal/Fix-Vlan/blob/main/docs/ISP_HANDOFF.md).
+> [`docs/ISP_HANDOFF.md`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/docs/ISP_HANDOFF.md).
 
 ---
 
 ## ۸ · ساختار مخزن
 
 ```text
-Fix-Vlan/
+pppoe-vlan-gpon-diagnostics/
 ├── README.md                 ← گزارش کامل (انگلیسی)
 ├── README.fa.md              ← این سند (فارسی)
 ├── .gitignore                ← استثنا کردن اسرار و فایل‌های ضبط پکت
@@ -363,7 +363,7 @@ Fix-Vlan/
 
 هر مقدارِ وابسته به محیط (مکِ میزبان، GUID دستگاه Npcap، مسیر Wireshark،
 رمزها) **در زمان اجرا** توسط
-[`tools/fvconfig.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/fvconfig.ps1)
+[`tools/fvconfig.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/fvconfig.ps1)
 تعیین می‌شود. نسخه‌های قبلی یک مکِ واقعی و یک GUID مخصوصِ همان دستگاه را hard-code
 کرده بودند و — پس از پاک‌سازیِ عمومیِ اسرار — رشته‌های تحت‌اللفظیِ
 `<REDACTED_MAC>` / `<REDACTED_WEB_PW>` به‌عنوان **مقدار واقعی** به‌کار می‌رفتند، که
@@ -398,17 +398,17 @@ $env:FV_MODEM_PW = '<ont-web-password>'
 .\tools\scan_analyze.ps1 -Pcap C:\Windows\Temp\scan_1_4094.pcapng
 ```
 
-> ⚠️ [`do_reboot.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/do_reboot.ps1)
+> ⚠️ [`do_reboot.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/do_reboot.ps1)
 > تنها ابزاری است که **سرویس را قطع می‌کند**. اکنون تأیید صریح لازم دارد —
 > برای پیش‌نمایش از `-WhatIf` و برای اجرای بدون‌نظارت از `-Force` استفاده کنید.
 
-📄 **روایت کامل:** [`docs/SESSION_LOG.md`](https://github.com/0xRadikal/Fix-Vlan/blob/main/docs/SESSION_LOG.md)
+📄 **روایت کامل:** [`docs/SESSION_LOG.md`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/docs/SESSION_LOG.md)
 
 ---
 
 ## ۹ · مرجع کامل ابزارها
 
-هر فایل داخل [`tools/`](https://github.com/0xRadikal/Fix-Vlan/tree/main/tools) در
+هر فایل داخل [`tools/`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/tree/main/tools) در
 زیر آمده است، گروه‌بندی‌شده بر اساس هدف، همراه با لینک مستقیم و توضیح اینکه **چه
 می‌کند و چرا وجود دارد**. این ابزارها به‌صورت تکرارشونده و در جریان یک بررسی زنده
 ساخته شدند، بنابراین برخی گروه‌ها چند نسخهٔ تکاملیِ یک ایده را در خود دارند — همه
@@ -420,52 +420,52 @@ $env:FV_MODEM_PW = '<ont-web-password>'
 
 | ابزار | چه می‌کند |
 |------|-----------|
-| ⭐ [`fvselftest.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/fvselftest.ps1) | **اول این را اجرا کنید.** یک کپچرِ مصنوعی می‌سازد که **به‌طور اثبات‌شده** شامل PADI/PADO/PADR/PADS/PADT است، سپس بررسی می‌کند هر نام‌فیلد و هر فیلترِ نمایشیِ این مخزن دقیقاً همان چیزی را پیدا کند که باید (۲۲ گزاره). فقط به tshark نیاز دارد — بدون ONT، بدون Npcap، بدون سخت‌افزار. **خروجِ ۰ پیش‌شرطِ اعتماد به هر نتیجهٔ «۰ PADO» است.** |
-| ⭐ [`fvconfig.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/fvconfig.ps1) | **ماژول پیکربندی مشترک** (همهٔ ابزارها آن را dot-source می‌کنند). مکِ مبدأ، دستگاه Npcap، مسیرهای `tshark`/`dumpcap` و اعتبارنامه‌های مودم/تلنت را **در زمان اجرا** از متغیرهای محیطی یا کشفِ زندهٔ آداپتور تعیین می‌کند و اگر مقداری قابل تعیین نباشد **خطا می‌دهد** — پس هیچ placeholderی نمی‌تواند به‌عنوان مقدار واقعی به‌کار رود. `Show-FvConfig` مقادیر تعیین‌شده را چاپ می‌کند (هرگز رمز را نه). نگاه کنید به بخش ۸٫۱. |
-| ⭐ [`vlan_scanner.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/vlan_scanner.ps1) | **اسکنر VLAN.** فراخوانی C# به `wpcap.dll` از راه P/Invoke؛ به‌ازای **هر VLAN** یک `PADI` با تگ 802.1Q روی درگاه trunkِ `MonTrunk` می‌فرستد و شناسهٔ VLAN را در تگ Host-Uniq کد می‌کند (`"VL"+hi+lo`) تا پاسخ‌ها قابل‌انتساب باشند. پارامترها `-Start 1 -End 4094`، فاصلهٔ ۸ میلی‌ثانیه. این موتور جاروب کامل ۱ تا ۴۰۹۴ است. |
-| ⭐ [`scan_analyze.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/scan_analyze.ps1) | **آنالایزر (باگ‌اصلاح‌شده).** مبتنی بر tshark؛ `PADO`/`PADS` را می‌شمارد و VLAN + Host-Uniq را استخراج می‌کند. حاوی اصلاح حیاتی **`pppoed.code` → `pppoe.code`** برای Wireshark 4.6.5 — که اکنون در **همهٔ** اسکریپت‌های آنالایزر اعمال شده است، نه فقط این یکی (نگاه کنید به «بازرسی بعدی» در بخش ۳). کاربرد: `scan_analyze.ps1 -Pcap <capture.pcapng>`. |
-| ⭐ [`positive_control.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/positive_control.ps1) | **اثبات می‌کند آنالایزر کور نیست.** فریم‌های مصنوعی `PADO (0x07)` + `PADS (0x65)` را روی VLAN 827 (مک سرور جعلی → مک ما) از راه `wpcap` تزریق می‌کند و سپس تأیید می‌کند که `scan_analyze.ps1` آن‌ها را تشخیص می‌دهد. تأیید شد: `PADO=6/PADS=6`. |
-| ⭐ [`diag_fields.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/diag_fields.ps1) | **کشف نام فیلد.** pcap کنترل‌مثبت را از هر دو فیلتر `pppoed.code` و `pppoe.code` عبور می‌دهد تا ثابت کند کدام نام فیلد در tshark 4.6.5 درست است. باگ آنالایزر این‌گونه دقیق پیدا شد. |
-| ⭐ [`deep_frame_probe.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/deep_frame_probe.ps1) | **اثبات درست‌ساخت بودن `PADI`های ما.** تأیید می‌کند `eth.src==مک ما`، `eth.type==0x8100`، `vlan.etype==0x8863` — یعنی پیش از نتیجه‌گیری «پاسخی نیست»، probeهای ما واقعاً فریم‌های PPPoE-discovery با تگ VLAN درست هستند. |
-| ⭐ [`telnet_login2.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/telnet_login2.ps1) | **کلید تلنت.** کلاینت تلنت خام روی TCP (بدون وابستگی به `telnet.exe`) با مذاکرهٔ IAC و فهرست پشتیبانِ گواهی‌ها؛ در صورت موفقیت `?` را برای شمارش CLI اجرا می‌کند و `su` (حالت مهندسی) را می‌آزماید. فقط‌خواندنی. *(گواهی‌های کاری پوشانده شده.)* |
-| ⭐ [`telnet_run.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/telnet_run.ps1) | **اسب‌بارکش تلنت.** اجراکنندهٔ عمومی: وارد می‌شود، `su` می‌زند (`SU_WAP>`)، سپس فهرستی از فرمان‌ها را از یک `-CmdFile` اجرا می‌کند و هر فرمان + خروجی را چاپ می‌کند. گواهی‌ها را از یک فایل بیرونی می‌خواند (نه hard-code). با فهرست‌های [`telnet-cmds/`](#۱۰--فهرست-فرمان‌های-تلنت) استفاده می‌شود. |
-| ⭐ [`finalize.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/finalize.ps1) | **بازگردانی به حالت پایدار.** vNIC اصلی را به حالت *untagged* برمی‌گرداند (تا پنل وب مودم + مسیر مدیریت در دسترس بماند)، `MonTrunk` را فعال نگه می‌دارد، و یک اسکریپت آمادهٔ اجرای **«go-live»** می‌نویسد تا لحظه‌ای که ISP سرویس را تخصیص داد، VLAN 827 دوباره تگ‌گذاری و اتصال برقرار شود. |
+| ⭐ [`fvselftest.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/fvselftest.ps1) | **اول این را اجرا کنید.** یک کپچرِ مصنوعی می‌سازد که **به‌طور اثبات‌شده** شامل PADI/PADO/PADR/PADS/PADT است، سپس بررسی می‌کند هر نام‌فیلد و هر فیلترِ نمایشیِ این مخزن دقیقاً همان چیزی را پیدا کند که باید (۲۲ گزاره). فقط به tshark نیاز دارد — بدون ONT، بدون Npcap، بدون سخت‌افزار. **خروجِ ۰ پیش‌شرطِ اعتماد به هر نتیجهٔ «۰ PADO» است.** |
+| ⭐ [`fvconfig.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/fvconfig.ps1) | **ماژول پیکربندی مشترک** (همهٔ ابزارها آن را dot-source می‌کنند). مکِ مبدأ، دستگاه Npcap، مسیرهای `tshark`/`dumpcap` و اعتبارنامه‌های مودم/تلنت را **در زمان اجرا** از متغیرهای محیطی یا کشفِ زندهٔ آداپتور تعیین می‌کند و اگر مقداری قابل تعیین نباشد **خطا می‌دهد** — پس هیچ placeholderی نمی‌تواند به‌عنوان مقدار واقعی به‌کار رود. `Show-FvConfig` مقادیر تعیین‌شده را چاپ می‌کند (هرگز رمز را نه). نگاه کنید به بخش ۸٫۱. |
+| ⭐ [`vlan_scanner.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/vlan_scanner.ps1) | **اسکنر VLAN.** فراخوانی C# به `wpcap.dll` از راه P/Invoke؛ به‌ازای **هر VLAN** یک `PADI` با تگ 802.1Q روی درگاه trunkِ `MonTrunk` می‌فرستد و شناسهٔ VLAN را در تگ Host-Uniq کد می‌کند (`"VL"+hi+lo`) تا پاسخ‌ها قابل‌انتساب باشند. پارامترها `-Start 1 -End 4094`، فاصلهٔ ۸ میلی‌ثانیه. این موتور جاروب کامل ۱ تا ۴۰۹۴ است. |
+| ⭐ [`scan_analyze.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/scan_analyze.ps1) | **آنالایزر (باگ‌اصلاح‌شده).** مبتنی بر tshark؛ `PADO`/`PADS` را می‌شمارد و VLAN + Host-Uniq را استخراج می‌کند. حاوی اصلاح حیاتی **`pppoed.code` → `pppoe.code`** برای Wireshark 4.6.5 — که اکنون در **همهٔ** اسکریپت‌های آنالایزر اعمال شده است، نه فقط این یکی (نگاه کنید به «بازرسی بعدی» در بخش ۳). کاربرد: `scan_analyze.ps1 -Pcap <capture.pcapng>`. |
+| ⭐ [`positive_control.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/positive_control.ps1) | **اثبات می‌کند آنالایزر کور نیست.** فریم‌های مصنوعی `PADO (0x07)` + `PADS (0x65)` را روی VLAN 827 (مک سرور جعلی → مک ما) از راه `wpcap` تزریق می‌کند و سپس تأیید می‌کند که `scan_analyze.ps1` آن‌ها را تشخیص می‌دهد. تأیید شد: `PADO=6/PADS=6`. |
+| ⭐ [`diag_fields.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/diag_fields.ps1) | **کشف نام فیلد.** pcap کنترل‌مثبت را از هر دو فیلتر `pppoed.code` و `pppoe.code` عبور می‌دهد تا ثابت کند کدام نام فیلد در tshark 4.6.5 درست است. باگ آنالایزر این‌گونه دقیق پیدا شد. |
+| ⭐ [`deep_frame_probe.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/deep_frame_probe.ps1) | **اثبات درست‌ساخت بودن `PADI`های ما.** تأیید می‌کند `eth.src==مک ما`، `eth.type==0x8100`، `vlan.etype==0x8863` — یعنی پیش از نتیجه‌گیری «پاسخی نیست»، probeهای ما واقعاً فریم‌های PPPoE-discovery با تگ VLAN درست هستند. |
+| ⭐ [`telnet_login2.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/telnet_login2.ps1) | **کلید تلنت.** کلاینت تلنت خام روی TCP (بدون وابستگی به `telnet.exe`) با مذاکرهٔ IAC و فهرست پشتیبانِ گواهی‌ها؛ در صورت موفقیت `?` را برای شمارش CLI اجرا می‌کند و `su` (حالت مهندسی) را می‌آزماید. فقط‌خواندنی. *(گواهی‌های کاری پوشانده شده.)* |
+| ⭐ [`telnet_run.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/telnet_run.ps1) | **اسب‌بارکش تلنت.** اجراکنندهٔ عمومی: وارد می‌شود، `su` می‌زند (`SU_WAP>`)، سپس فهرستی از فرمان‌ها را از یک `-CmdFile` اجرا می‌کند و هر فرمان + خروجی را چاپ می‌کند. گواهی‌ها را از یک فایل بیرونی می‌خواند (نه hard-code). با فهرست‌های [`telnet-cmds/`](#۱۰--فهرست-فرمان‌های-تلنت) استفاده می‌شود. |
+| ⭐ [`finalize.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/finalize.ps1) | **بازگردانی به حالت پایدار.** vNIC اصلی را به حالت *untagged* برمی‌گرداند (تا پنل وب مودم + مسیر مدیریت در دسترس بماند)، `MonTrunk` را فعال نگه می‌دارد، و یک اسکریپت آمادهٔ اجرای **«go-live»** می‌نویسد تا لحظه‌ای که ISP سرویس را تخصیص داد، VLAN 827 دوباره تگ‌گذاری و اتصال برقرار شود. |
 
 ### ۹٫۱ · محیط و راه‌اندازی vSwitch
 
 | ابزار | چه می‌کند |
 |------|-----------|
-| [`caps.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/caps.ps1) | نسخهٔ ویندوز، وضعیت قابلیت/ماژول Hyper-V و اطلاعات درایور NIC را گزارش می‌کند — یک عکس‌فوری از قابلیت‌های میزبان. |
-| [`mkvsw.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/mkvsw.ps1) | vSwitch خارجی Hyper-V را متصل به NIC رئل‌تک می‌سازد (`AllowManagementOS=true`) و `RegVlanid` سطح‌درایور را به ۰ ری‌ست می‌کند. |
-| [`vsw.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/vsw.ps1) | سوییچ‌های VM موجود، vNICهای میزبان و همهٔ آداپتورهای شبکه (از جمله پنهان/مجازی) را فهرست می‌کند. |
-| [`trunkcap.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/trunkcap.ps1) | vNIC مدیریتی دومِ **`MonTrunk`** را روی همان vSwitch در حالت **trunk** اضافه می‌کند (`AllowedVlanIdList 1-1000`) تا تگ‌های 802.1Q برای ضبط دیده شوند. |
-| [`cleanmon.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/cleanmon.ps1) | همهٔ اتصالات پروتکل L3 را روی `MonTrunk` غیرفعال می‌کند (اما نه Npcap) تا RAS/PPPoE به‌اشتباه از آن استفاده نکند — آن را یک شنودگر خالص نگه می‌دارد. |
-| [`chkmon.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/chkmon.ps1) | اتصالات پروتکل فعلی روی `MonTrunk` و `PPPoE-VLAN827` را چاپ می‌کند. |
-| [`whichnic.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/whichnic.ps1) | مک/ifIndex/وضعیت/توضیح هر آداپتور را نگاشت می‌کند — برای تشخیص اینکه کدام vNIC کدام است. |
-| [`iflist.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/iflist.ps1) | رابط‌های ضبط dumpcap را فهرست می‌کند و نام NetAdapter → GUID را نگاشت می‌کند (برای ساخت مسیر `\Device\NPF_{GUID}`). |
-| [`caplist.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/caplist.ps1) | نسخهٔ dumpcap و فهرست شماره‌دار رابط‌های ضبط آن را چاپ می‌کند. |
-| [`pychk.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/pychk.ps1) | بررسی می‌کند آیا Python / Scapy روی میزبان هست یا نه — که نیست، و *همین* دلیل انتخاب رویکرد C#/wpcap است. |
-| [`inspect.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/inspect.ps1) | پشته‌شدن درایور فیلتر NIC، پروسه‌های ESET/فایروال، پروفایل‌های Windows Firewall و ورودی‌های phonebook مربوط به RAS/PPPoE را بازرسی می‌کند. |
+| [`caps.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/caps.ps1) | نسخهٔ ویندوز، وضعیت قابلیت/ماژول Hyper-V و اطلاعات درایور NIC را گزارش می‌کند — یک عکس‌فوری از قابلیت‌های میزبان. |
+| [`mkvsw.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/mkvsw.ps1) | vSwitch خارجی Hyper-V را متصل به NIC رئل‌تک می‌سازد (`AllowManagementOS=true`) و `RegVlanid` سطح‌درایور را به ۰ ری‌ست می‌کند. |
+| [`vsw.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/vsw.ps1) | سوییچ‌های VM موجود، vNICهای میزبان و همهٔ آداپتورهای شبکه (از جمله پنهان/مجازی) را فهرست می‌کند. |
+| [`trunkcap.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/trunkcap.ps1) | vNIC مدیریتی دومِ **`MonTrunk`** را روی همان vSwitch در حالت **trunk** اضافه می‌کند (`AllowedVlanIdList 1-1000`) تا تگ‌های 802.1Q برای ضبط دیده شوند. |
+| [`cleanmon.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/cleanmon.ps1) | همهٔ اتصالات پروتکل L3 را روی `MonTrunk` غیرفعال می‌کند (اما نه Npcap) تا RAS/PPPoE به‌اشتباه از آن استفاده نکند — آن را یک شنودگر خالص نگه می‌دارد. |
+| [`chkmon.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/chkmon.ps1) | اتصالات پروتکل فعلی روی `MonTrunk` و `PPPoE-VLAN827` را چاپ می‌کند. |
+| [`whichnic.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/whichnic.ps1) | مک/ifIndex/وضعیت/توضیح هر آداپتور را نگاشت می‌کند — برای تشخیص اینکه کدام vNIC کدام است. |
+| [`iflist.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/iflist.ps1) | رابط‌های ضبط dumpcap را فهرست می‌کند و نام NetAdapter → GUID را نگاشت می‌کند (برای ساخت مسیر `\Device\NPF_{GUID}`). |
+| [`caplist.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/caplist.ps1) | نسخهٔ dumpcap و فهرست شماره‌دار رابط‌های ضبط آن را چاپ می‌کند. |
+| [`pychk.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/pychk.ps1) | بررسی می‌کند آیا Python / Scapy روی میزبان هست یا نه — که نیست، و *همین* دلیل انتخاب رویکرد C#/wpcap است. |
+| [`inspect.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/inspect.ps1) | پشته‌شدن درایور فیلتر NIC، پروسه‌های ESET/فایروال، پروفایل‌های Windows Firewall و ورودی‌های phonebook مربوط به RAS/PPPoE را بازرسی می‌کند. |
 
 ### ۹٫۲ · پیکربندی و راستی‌آزمایی VLAN
 
 | ابزار | چه می‌کند |
 |------|-----------|
-| [`setvlan.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/setvlan.ps1) | ویژگی پیشرفتهٔ سطح‌درایور `RegVlanid` (VLAN 827) را روی آداپتور اترنت فیزیکی می‌خواند و تنظیم می‌کند. |
-| [`vlandef.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/vlandef.ps1) | مقدار فعلی `RegVlanid` و پیکربندی IP روی اترنت را نشان می‌دهد. |
-| [`vlanverify.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/vlanverify.ps1) | `RegVlanid` را تأیید می‌کند و آداپتور را ری‌استارت می‌کند تا تنظیم VLAN اعمال شود. |
-| [`vlanproof.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/vlanproof.ps1) | ARP را پاک می‌کند و مودم را پینگ می‌کند تا کارکرد مسیر vNIC مربوط به VLAN اثبات شود. |
-| [`vlantest.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/vlantest.ps1) 🧪 | می‌شمارد چند فریم واقعاً تگ VLAN دارند — یک بررسی اولیه که تگ‌گذاری در حال انجام است. |
-| [`untag.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/untag.ps1) | vNIC مربوط به `PPPoE-VLAN827` را به حالت **untagged** برمی‌گرداند و HTTP GET مودم را دوباره تست می‌کند (بازگردانی دسترسی). |
-| [`vsweep.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/vsweep.ps1) 🔁 | تنظیم‌کنندهٔ پارامتری VLAN در حالت access/trunk (`-Mode access -Vlan 827`) که به‌عنوان بلوک سازنده در اسکریپت‌های جاروب استفاده می‌شود. |
-| [`multisweep.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/multisweep.ps1) 🔁 | روی یک فهرست کوچک و صریح از VLANها (مثلاً `838,10,11,20,100`) اتصال برقرار می‌کند و نتایج PPPoE را گزارش می‌دهد — پیش‌درآمد اسکنر کامل. |
-| [`quicksweep.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/quicksweep.ps1) 🔁 | جاروب سریع اتصال روی دو/سه VLAN برای بررسی‌های نقطه‌ای فوری. |
-| [`bgsweep.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/bgsweep.ps1) 🔁 | جاروب پس‌زمینه: یک VLAN تنظیم می‌کند، اتصال می‌گیرد، ضبط می‌کند و تحلیل می‌کند — یک بستر خودکارسازی. |
-| [`run_827.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/run_827.ps1) 🔁 | vNIC را روی VLAN 827 تنظیم می‌کند، اتصال می‌گیرد، روی MonTrunk ضبط می‌کند و کدهای PPPoE را گزارش می‌دهد. |
-| [`run_311.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/run_311.ps1) 🔁 | همان بستر با هدف VLAN 311 (تست VLAN نامزد). |
-| [`run_312.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/run_312.ps1) 🔁 | همان بستر با هدف VLAN 312 (تست VLAN نامزد). |
-| [`run_unt.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/run_unt.ps1) 🔁 | همان بستر در حالت **untagged** (PC بدون تگ، مودم تگ می‌زند). |
-| [`run827.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/run827.ps1) 🔁 | wrapper تک‌خطی مینیمال که اجرای VLAN 827 را فراخوانی می‌کند. |
+| [`setvlan.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/setvlan.ps1) | ویژگی پیشرفتهٔ سطح‌درایور `RegVlanid` (VLAN 827) را روی آداپتور اترنت فیزیکی می‌خواند و تنظیم می‌کند. |
+| [`vlandef.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/vlandef.ps1) | مقدار فعلی `RegVlanid` و پیکربندی IP روی اترنت را نشان می‌دهد. |
+| [`vlanverify.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/vlanverify.ps1) | `RegVlanid` را تأیید می‌کند و آداپتور را ری‌استارت می‌کند تا تنظیم VLAN اعمال شود. |
+| [`vlanproof.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/vlanproof.ps1) | ARP را پاک می‌کند و مودم را پینگ می‌کند تا کارکرد مسیر vNIC مربوط به VLAN اثبات شود. |
+| [`vlantest.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/vlantest.ps1) 🧪 | می‌شمارد چند فریم واقعاً تگ VLAN دارند — یک بررسی اولیه که تگ‌گذاری در حال انجام است. |
+| [`untag.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/untag.ps1) | vNIC مربوط به `PPPoE-VLAN827` را به حالت **untagged** برمی‌گرداند و HTTP GET مودم را دوباره تست می‌کند (بازگردانی دسترسی). |
+| [`vsweep.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/vsweep.ps1) 🔁 | تنظیم‌کنندهٔ پارامتری VLAN در حالت access/trunk (`-Mode access -Vlan 827`) که به‌عنوان بلوک سازنده در اسکریپت‌های جاروب استفاده می‌شود. |
+| [`multisweep.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/multisweep.ps1) 🔁 | روی یک فهرست کوچک و صریح از VLANها (مثلاً `838,10,11,20,100`) اتصال برقرار می‌کند و نتایج PPPoE را گزارش می‌دهد — پیش‌درآمد اسکنر کامل. |
+| [`quicksweep.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/quicksweep.ps1) 🔁 | جاروب سریع اتصال روی دو/سه VLAN برای بررسی‌های نقطه‌ای فوری. |
+| [`bgsweep.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/bgsweep.ps1) 🔁 | جاروب پس‌زمینه: یک VLAN تنظیم می‌کند، اتصال می‌گیرد، ضبط می‌کند و تحلیل می‌کند — یک بستر خودکارسازی. |
+| [`run_827.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/run_827.ps1) 🔁 | vNIC را روی VLAN 827 تنظیم می‌کند، اتصال می‌گیرد، روی MonTrunk ضبط می‌کند و کدهای PPPoE را گزارش می‌دهد. |
+| [`run_311.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/run_311.ps1) 🔁 | همان بستر با هدف VLAN 311 (تست VLAN نامزد). |
+| [`run_312.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/run_312.ps1) 🔁 | همان بستر با هدف VLAN 312 (تست VLAN نامزد). |
+| [`run_unt.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/run_unt.ps1) 🔁 | همان بستر در حالت **untagged** (PC بدون تگ، مودم تگ می‌زند). |
+| [`run827.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/run827.ps1) 🔁 | wrapper تک‌خطی مینیمال که اجرای VLAN 827 را فراخوانی می‌کند. |
 
 ### ۹٫۳ · اتصال + ضبط (تولید PADI برای PPPoE)
 
@@ -476,120 +476,120 @@ $env:FV_MODEM_PW = '<ont-web-password>'
 
 | ابزار | چه می‌کند |
 |------|-----------|
-| [`cap_dial.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/cap_dial.ps1) 🔁 | پایه: شروع ضبط ← یک تلاش اتصال ← توقف ← نگه‌داشتن pcap برای تحلیل. |
-| [`cap2.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/cap2.ps1) 🔁 | ضبط + یک اتصال، با فیلتر خروجی rasdial برای کدهای خطا/موفقیت. |
-| [`cap2way.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/cap2way.ps1) 🔁 | نسخهٔ ضبط دوطرفه که گواهی‌ها را می‌خواند و خط اتصال + فریم‌های PPPoE را گزارش می‌دهد. |
-| [`cap3.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/cap3.ps1) 🔁 | ضبط + اتصال به‌طور مشخص روی VLAN 827. |
-| [`cap827.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/cap827.ps1) 🔁 | ضبط روی **رئل‌تک فیزیکی** (زیر vSwitch) برای دیدن تگی که vSwitch اعمال می‌کند. |
-| [`captest.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/captest.ps1) 🧪 | تست سلامت خودِ `dumpcap`، با هدایت stderr به یک فایل برای اشکال‌زدایی راه‌اندازی ضبط. |
-| [`dial827.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/dial827.ps1) 🔁 | فقط روی vSwitch مربوط به VLAN 827 اتصال می‌گیرد و وضعیت rasdial را چاپ می‌کند (بدون ضبط). |
-| [`dbg_dial.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/dbg_dial.ps1) 🔁 | اتصال اشکال‌زدایی پارامتری (`-Vlan`): MonTrunk را فعال می‌کند، VLAN را تنظیم می‌کند، ۱۶ ثانیه ضبط می‌کند، اتصال می‌گیرد، سپس همهٔ فریم‌های PPPoED + مک‌های مبدأ PADI متمایز را می‌ریزد. |
-| [`mondial.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/mondial.ps1) 🔁 | دستگاه NPF مربوط به MonTrunk را می‌یابد، ضبط می‌کند و اتصال می‌گیرد — بستر اتصال روی درگاه مانیتور. |
-| [`megadial.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/megadial.ps1) 🔁 | **اتصال چکشی**: ۴۵ ثانیه ضبط، ۶ بار اتصال برای تضمین چند رگبار PADI، سپس خلاصه‌کردن `our_PADI / PADO / inbound_real_PPPoED` (با حذف مک خودمان + MonTrunk). |
-| [`proof_padi.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/proof_padi.ps1) ⭐ | در یک پنجرهٔ ۲۲ ثانیه‌ای ۳ بار اتصال می‌گیرد و اثبات می‌کند فریم‌های `PADI (0x09, vlan 827)` تگ‌دار ما واقعاً روی سیم ظاهر می‌شوند، سپس تعداد `PADO` را گزارش و حالت untagged را بازمی‌گرداند. |
-| [`final_probe.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/final_probe.ps1) 🔁 | probe ترکیبی مرحلهٔ پایانی: تنظیم VLAN ← ضبط ← اتصال ← تحلیل. |
-| [`passive_listen.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/passive_listen.ps1) 🧪 | فقط شنود غیرفعال: vNIC اصلی untagged، فقط مشاهدهٔ آنچه شبکه/مودم بدون درخواست می‌فرستد. |
-| [`physcap_test.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/physcap_test.ps1) 🧪 | MonTrunk را غیرفعال می‌کند تا RAS مجبور به استفاده از مسیر تگ‌دار شود، سپس ضبط می‌کند — کنترلی برای «آیا MonTrunk اختلال ایجاد می‌کند؟». |
-| [`scenarioB.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/scenarioB.ps1) 🧪 | **سناریوی B** (PC بدون تگ، مودم تگ می‌زند): بدون تگ اتصال می‌گیرد و آنچه PC می‌فرستد (`vEthernet-827`) را با آنچه روی trunk ظاهر می‌شود مقایسه می‌کند — تست اینکه آیا خودِ مودم باید تگ را اضافه کند. |
-| [`scenarioB2.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/scenarioB2.ps1) 🧪 | پالایش سناریوی B: ۲۲ ثانیه ضبط، **دو بار** اتصال برای تولید چند رگبار PADI، سپس فهرست همهٔ فریم‌های PPPoE + شناسه‌های VLAN متمایز دیده‌شده. |
+| [`cap_dial.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/cap_dial.ps1) 🔁 | پایه: شروع ضبط ← یک تلاش اتصال ← توقف ← نگه‌داشتن pcap برای تحلیل. |
+| [`cap2.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/cap2.ps1) 🔁 | ضبط + یک اتصال، با فیلتر خروجی rasdial برای کدهای خطا/موفقیت. |
+| [`cap2way.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/cap2way.ps1) 🔁 | نسخهٔ ضبط دوطرفه که گواهی‌ها را می‌خواند و خط اتصال + فریم‌های PPPoE را گزارش می‌دهد. |
+| [`cap3.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/cap3.ps1) 🔁 | ضبط + اتصال به‌طور مشخص روی VLAN 827. |
+| [`cap827.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/cap827.ps1) 🔁 | ضبط روی **رئل‌تک فیزیکی** (زیر vSwitch) برای دیدن تگی که vSwitch اعمال می‌کند. |
+| [`captest.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/captest.ps1) 🧪 | تست سلامت خودِ `dumpcap`، با هدایت stderr به یک فایل برای اشکال‌زدایی راه‌اندازی ضبط. |
+| [`dial827.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/dial827.ps1) 🔁 | فقط روی vSwitch مربوط به VLAN 827 اتصال می‌گیرد و وضعیت rasdial را چاپ می‌کند (بدون ضبط). |
+| [`dbg_dial.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/dbg_dial.ps1) 🔁 | اتصال اشکال‌زدایی پارامتری (`-Vlan`): MonTrunk را فعال می‌کند، VLAN را تنظیم می‌کند، ۱۶ ثانیه ضبط می‌کند، اتصال می‌گیرد، سپس همهٔ فریم‌های PPPoED + مک‌های مبدأ PADI متمایز را می‌ریزد. |
+| [`mondial.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/mondial.ps1) 🔁 | دستگاه NPF مربوط به MonTrunk را می‌یابد، ضبط می‌کند و اتصال می‌گیرد — بستر اتصال روی درگاه مانیتور. |
+| [`megadial.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/megadial.ps1) 🔁 | **اتصال چکشی**: ۴۵ ثانیه ضبط، ۶ بار اتصال برای تضمین چند رگبار PADI، سپس خلاصه‌کردن `our_PADI / PADO / inbound_real_PPPoED` (با حذف مک خودمان + MonTrunk). |
+| [`proof_padi.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/proof_padi.ps1) ⭐ | در یک پنجرهٔ ۲۲ ثانیه‌ای ۳ بار اتصال می‌گیرد و اثبات می‌کند فریم‌های `PADI (0x09, vlan 827)` تگ‌دار ما واقعاً روی سیم ظاهر می‌شوند، سپس تعداد `PADO` را گزارش و حالت untagged را بازمی‌گرداند. |
+| [`final_probe.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/final_probe.ps1) 🔁 | probe ترکیبی مرحلهٔ پایانی: تنظیم VLAN ← ضبط ← اتصال ← تحلیل. |
+| [`passive_listen.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/passive_listen.ps1) 🧪 | فقط شنود غیرفعال: vNIC اصلی untagged، فقط مشاهدهٔ آنچه شبکه/مودم بدون درخواست می‌فرستد. |
+| [`physcap_test.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/physcap_test.ps1) 🧪 | MonTrunk را غیرفعال می‌کند تا RAS مجبور به استفاده از مسیر تگ‌دار شود، سپس ضبط می‌کند — کنترلی برای «آیا MonTrunk اختلال ایجاد می‌کند؟». |
+| [`scenarioB.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/scenarioB.ps1) 🧪 | **سناریوی B** (PC بدون تگ، مودم تگ می‌زند): بدون تگ اتصال می‌گیرد و آنچه PC می‌فرستد (`vEthernet-827`) را با آنچه روی trunk ظاهر می‌شود مقایسه می‌کند — تست اینکه آیا خودِ مودم باید تگ را اضافه کند. |
+| [`scenarioB2.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/scenarioB2.ps1) 🧪 | پالایش سناریوی B: ۲۲ ثانیه ضبط، **دو بار** اتصال برای تولید چند رگبار PADI، سپس فهرست همهٔ فریم‌های PPPoE + شناسه‌های VLAN متمایز دیده‌شده. |
 
 ### ۹٫۴ · آنالایزرهای ضبط (tshark)
 
 | ابزار | چه می‌کند |
 |------|-----------|
-| [`analyze.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/analyze.ps1) 🔁 | مینیمال: تعداد کل پکت‌ها در یک pcap. |
-| [`analyze2.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/analyze2.ps1) 🔁 | فریم‌های PPPoE-Discovery را تفصیل می‌دهد و بایت کد را رمزگشایی می‌کند (`0x09/0x07/0x19/0x65`). |
-| [`analyze3.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/analyze3.ps1) 🔁 | یک نمای سلسله‌مراتب پروتکل به‌علاوهٔ فهرست VLAN + کد PPPoE اضافه می‌کند. |
-| [`analyze_ms.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/analyze_ms.ps1) 🔁 | شمارش per-file از PADI تگ‌دار، هر PADI، PADO و PPPoED ورودی (توجه: نام فیلدهای پیش از اصلاح). |
-| [`analyze_sweep.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/analyze_sweep.ps1) 🔁 | آنالایزر دسته‌ای که هر pcap جاروب را می‌پیماید و دادهٔ خام فریم‌های PPPoED را می‌ریزد. |
-| [`scanner_selfcheck.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/scanner_selfcheck.ps1) 🔁 | خودبررسیِ اولیهٔ زنجیرهٔ اسکنر/آنالایزر (با `deep_frame_probe` + `positive_control` جایگزین شد). |
-| [`b2dump.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/b2dump.ps1) 🧪 | هر فریم در یک ضبط کوچک را با type/proto/src/dst/vlan می‌ریزد. |
-| [`diag2.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/diag2.ps1) 🧪 | همهٔ فریم‌ها را با eth.type + src/dst + پروتکل فهرست می‌کند (تریاژ سریع). |
-| [`montags.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/montags.ps1) 🧪 | همهٔ فریم‌ها را بر حسب جهت/vlan/ethertype فهرست می‌کند و فریم‌هایی را که مبدأشان مک ما **نیست** (یعنی واقعاً ورودی) جدا می‌کند. |
-| [`inspect_inbound.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/inspect_inbound.ps1) 🧪 | روی فریم‌های PPPoED ورودی (نه مک ما) در یک ضبط تمرکز می‌کند. |
-| [`ipv6_detail.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/ipv6_detail.ps1) 🧪 | مبدأ IPv6 + انواع ICMPv6 را بازرسی می‌کند (رد می‌کند که نویز IPv6 RA به‌اشتباه یک پاسخ تلقی شود). |
-| [`framedump.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/framedump.ps1) 🧪 | آیتم‌های منوی `frame.asp` وب‌پنل مودم (اهداف/لینک‌ها) را می‌ریزد — کمک‌ابزار نگاشت وب‌پنل. |
-| [`diag1.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/diag1.ps1) 🧪 | یک ضبط پس‌زمینه برای تشخیص موردی آغاز می‌کند. |
+| [`analyze.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/analyze.ps1) 🔁 | مینیمال: تعداد کل پکت‌ها در یک pcap. |
+| [`analyze2.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/analyze2.ps1) 🔁 | فریم‌های PPPoE-Discovery را تفصیل می‌دهد و بایت کد را رمزگشایی می‌کند (`0x09/0x07/0x19/0x65`). |
+| [`analyze3.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/analyze3.ps1) 🔁 | یک نمای سلسله‌مراتب پروتکل به‌علاوهٔ فهرست VLAN + کد PPPoE اضافه می‌کند. |
+| [`analyze_ms.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/analyze_ms.ps1) 🔁 | شمارش per-file از PADI تگ‌دار، هر PADI، PADO و PPPoED ورودی (توجه: نام فیلدهای پیش از اصلاح). |
+| [`analyze_sweep.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/analyze_sweep.ps1) 🔁 | آنالایزر دسته‌ای که هر pcap جاروب را می‌پیماید و دادهٔ خام فریم‌های PPPoED را می‌ریزد. |
+| [`scanner_selfcheck.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/scanner_selfcheck.ps1) 🔁 | خودبررسیِ اولیهٔ زنجیرهٔ اسکنر/آنالایزر (با `deep_frame_probe` + `positive_control` جایگزین شد). |
+| [`b2dump.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/b2dump.ps1) 🧪 | هر فریم در یک ضبط کوچک را با type/proto/src/dst/vlan می‌ریزد. |
+| [`diag2.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/diag2.ps1) 🧪 | همهٔ فریم‌ها را با eth.type + src/dst + پروتکل فهرست می‌کند (تریاژ سریع). |
+| [`montags.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/montags.ps1) 🧪 | همهٔ فریم‌ها را بر حسب جهت/vlan/ethertype فهرست می‌کند و فریم‌هایی را که مبدأشان مک ما **نیست** (یعنی واقعاً ورودی) جدا می‌کند. |
+| [`inspect_inbound.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/inspect_inbound.ps1) 🧪 | روی فریم‌های PPPoED ورودی (نه مک ما) در یک ضبط تمرکز می‌کند. |
+| [`ipv6_detail.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/ipv6_detail.ps1) 🧪 | مبدأ IPv6 + انواع ICMPv6 را بازرسی می‌کند (رد می‌کند که نویز IPv6 RA به‌اشتباه یک پاسخ تلقی شود). |
+| [`framedump.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/framedump.ps1) 🧪 | آیتم‌های منوی `frame.asp` وب‌پنل مودم (اهداف/لینک‌ها) را می‌ریزد — کمک‌ابزار نگاشت وب‌پنل. |
+| [`diag1.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/diag1.ps1) 🧪 | یک ضبط پس‌زمینه برای تشخیص موردی آغاز می‌کند. |
 
 ### ۹٫۵ · دسترسی به کنسول مهندسی تلنت
 
 | ابزار | چه می‌کند |
 |------|-----------|
-| ⭐ [`telnet_login2.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/telnet_login2.ps1) | ورود تلنت خام روی TCP با مذاکرهٔ IAC + فهرست پشتیبان گواهی؛ CLI را شمارش می‌کند (`?`) و `su` را می‌آزماید. **فقط‌خواندنی.** |
-| ⭐ [`telnet_run.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/telnet_run.ps1) | اجراکنندهٔ عمومی فرمان: ورود ← `su` (`SU_WAP>`) ← اجرای فرمان‌ها از یک `-CmdFile` ← چاپ خروجی. گواهی‌ها از یک فایل بیرونی خوانده می‌شوند. |
-| [`telnet_probe.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/telnet_probe.ps1) 🔁 | نخستین probe تلنت (سوکت خام، بدون `telnet.exe`)؛ وارد می‌شود و فقط فرمان‌های امن خواندن/راهنما را برای شناختن CLI اجرا می‌کند. با `telnet_login2` + `telnet_run` جایگزین شد. |
+| ⭐ [`telnet_login2.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/telnet_login2.ps1) | ورود تلنت خام روی TCP با مذاکرهٔ IAC + فهرست پشتیبان گواهی؛ CLI را شمارش می‌کند (`?`) و `su` را می‌آزماید. **فقط‌خواندنی.** |
+| ⭐ [`telnet_run.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/telnet_run.ps1) | اجراکنندهٔ عمومی فرمان: ورود ← `su` (`SU_WAP>`) ← اجرای فرمان‌ها از یک `-CmdFile` ← چاپ خروجی. گواهی‌ها از یک فایل بیرونی خوانده می‌شوند. |
+| [`telnet_probe.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/telnet_probe.ps1) 🔁 | نخستین probe تلنت (سوکت خام، بدون `telnet.exe`)؛ وارد می‌شود و فقط فرمان‌های امن خواندن/راهنما را برای شناختن CLI اجرا می‌کند. با `telnet_login2` + `telnet_run` جایگزین شد. |
 
 ### ۹٫۶ · probe وب‌پنل مودم (HTTP فقط‌خواندنی)
 
 همهٔ این‌ها به وب‌پنل HG8310M احراز هویت می‌کنند (توکن `GetRandCount.asp` ← رمز
 base64 ← `POST /login.cgi`، با حساب وب‌ادمین کاری) و سپس صفحات وضعیت را **GET**
 می‌کنند. همه **فقط‌خواندنی** هستند؛ الگوی مشترک ورود در
-[`hwlib.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/hwlib.ps1) قرار دارد.
+[`hwlib.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/hwlib.ps1) قرار دارد.
 
 | ابزار | چه می‌کند |
 |------|-----------|
-| [`hwlib.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/hwlib.ps1) ⭐ | **کتابخانهٔ مشترک**: `HW-Connect` (ورود، نشست در `$global:HWS`) + `HW-Get` (GET احرازهویت‌شده). با dot-source توسط probeهای زیر استفاده می‌شود. |
-| [`modem_login_test.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/modem_login_test.ps1) | تأیید می‌کند جریان ورود وب‌پنل کار می‌کند و نتیجه را گزارش می‌دهد. |
-| [`modem_inline.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/modem_inline.ps1) | ورود درون‌خطی خودبسنده (توالی دقیق توکن/base64/کوکی/POST را مستند می‌کند). |
-| [`modemping.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/modemping.ps1) | تأخیر پینگ ICMP + تأخیر HTTP GET خام به مودم را زمان‌سنجی می‌کند. |
-| [`modemretry.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/modemretry.ps1) | منتظر می‌ماند تا وب‌سرور از نشست‌های قفل‌شده بهبود یابد، سپس TCP 80 + یک GET تازه را دوباره امتحان می‌کند. |
-| [`modemstat.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/modemstat.ps1) | وارد می‌شود و صفحات وضعیت کلی مودم را می‌کشد. |
-| [`probe_modem.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/probe_modem.ps1) | تست می‌کند کدام صفحات device/optic/eth واقعاً محتوا برمی‌گردانند (کشف صفحه). |
-| [`d2.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/d2.ps1) 🧪 | `index.asp` را برای frame/iframe و همهٔ لینک‌های `.asp/.html/.cgi` اسکرپ می‌کند (نقشهٔ سایت). |
-| [`d3.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/d3.ps1) 🧪 | نسخهٔ ورود + گرفتن مکرر صفحه. |
-| [`d4.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/d4.ps1) 🧪 | نسخهٔ ورود + گرفتن هدفمند صفحه. |
-| [`discover.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/discover.ps1) 🧪 | ساختار frame/منو را از `index.asp` استخراج می‌کند. |
-| [`menuscan.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/menuscan.ps1) 🧪 | درخت منوی وب‌پنل را پس از ورود شمارش می‌کند. |
-| [`framefull.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/framefull.ps1) 🧪 | **همهٔ** مسیرهای `.asp` ارجاع‌شده در `frame.asp` را فهرست می‌کند. |
-| [`wanpages.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/wanpages.ps1) 🧪 | صفحات نامزد پیکربندی WAN/PPPoE را می‌گیرد. |
-| [`wancheck.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/wancheck.ps1) 🧪 | صفحه(های) پیکربندی WAN را برای تنظیمات موجود PPPoE/bridge بررسی می‌کند. |
-| [`wan_deep_check.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/wan_deep_check.ps1) 🧪 | بازرسی عمیق‌تر لایهٔ WAN از راه وب‌پنل. |
-| [`wan_urls_probe.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/wan_urls_probe.ps1) ⭐ | حدود ۲۴ مسیر استاندارد صفحهٔ پیکربندی WAN/PPPoE/VLAN هواوی را در نسخه‌های مختلف فریم‌ور می‌آزماید و گزارش می‌دهد کدام واقعاً **وجود دارند** (HTTP 200 + طول غیرجزئی). تأیید می‌کند این واحد bridge خالص هیچ صفحهٔ سرویس WAN ندارد. |
-| [`read_reset_page.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/read_reset_page.ps1) 🧪 | `reset.asp` را می‌خواند تا فرم‌های reboot/restore-default و اکشن‌های CGI را شمارش کند (فقط‌خواندنی؛ چیزی اجرا نمی‌شود). |
-| [`gpon_auth_probe.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/gpon_auth_probe.ps1) ⭐ | probe **فقط‌خواندنی** برای صفحهٔ پیکربندی auth مربوط به GPON (SN / PLOAM / LOID / equipment-id). نتیجه: چنین صفحه‌ای در این وب‌پنل نیست؛ `get.cgi` یک stub برمی‌گرداند. |
-| [`modem_config_backup.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/modem_config_backup.ps1) ⭐ | دانلودگر **پشتیبان کامل پیکربندی**: وارد می‌شود و `hw_ctree.xml` رمزگذاری‌شده را می‌کشد (چند endpoint پشتیبان را امتحان می‌کند) و یک نسخهٔ زمان‌دار ذخیره می‌کند. فقط‌خواندنی — برای پشتیبان‌گیری *پیش از* هر تغییر آینده. |
+| [`hwlib.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/hwlib.ps1) ⭐ | **کتابخانهٔ مشترک**: `HW-Connect` (ورود، نشست در `$global:HWS`) + `HW-Get` (GET احرازهویت‌شده). با dot-source توسط probeهای زیر استفاده می‌شود. |
+| [`modem_login_test.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/modem_login_test.ps1) | تأیید می‌کند جریان ورود وب‌پنل کار می‌کند و نتیجه را گزارش می‌دهد. |
+| [`modem_inline.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/modem_inline.ps1) | ورود درون‌خطی خودبسنده (توالی دقیق توکن/base64/کوکی/POST را مستند می‌کند). |
+| [`modemping.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/modemping.ps1) | تأخیر پینگ ICMP + تأخیر HTTP GET خام به مودم را زمان‌سنجی می‌کند. |
+| [`modemretry.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/modemretry.ps1) | منتظر می‌ماند تا وب‌سرور از نشست‌های قفل‌شده بهبود یابد، سپس TCP 80 + یک GET تازه را دوباره امتحان می‌کند. |
+| [`modemstat.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/modemstat.ps1) | وارد می‌شود و صفحات وضعیت کلی مودم را می‌کشد. |
+| [`probe_modem.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/probe_modem.ps1) | تست می‌کند کدام صفحات device/optic/eth واقعاً محتوا برمی‌گردانند (کشف صفحه). |
+| [`d2.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/d2.ps1) 🧪 | `index.asp` را برای frame/iframe و همهٔ لینک‌های `.asp/.html/.cgi` اسکرپ می‌کند (نقشهٔ سایت). |
+| [`d3.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/d3.ps1) 🧪 | نسخهٔ ورود + گرفتن مکرر صفحه. |
+| [`d4.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/d4.ps1) 🧪 | نسخهٔ ورود + گرفتن هدفمند صفحه. |
+| [`discover.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/discover.ps1) 🧪 | ساختار frame/منو را از `index.asp` استخراج می‌کند. |
+| [`menuscan.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/menuscan.ps1) 🧪 | درخت منوی وب‌پنل را پس از ورود شمارش می‌کند. |
+| [`framefull.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/framefull.ps1) 🧪 | **همهٔ** مسیرهای `.asp` ارجاع‌شده در `frame.asp` را فهرست می‌کند. |
+| [`wanpages.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/wanpages.ps1) 🧪 | صفحات نامزد پیکربندی WAN/PPPoE را می‌گیرد. |
+| [`wancheck.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/wancheck.ps1) 🧪 | صفحه(های) پیکربندی WAN را برای تنظیمات موجود PPPoE/bridge بررسی می‌کند. |
+| [`wan_deep_check.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/wan_deep_check.ps1) 🧪 | بازرسی عمیق‌تر لایهٔ WAN از راه وب‌پنل. |
+| [`wan_urls_probe.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/wan_urls_probe.ps1) ⭐ | حدود ۲۴ مسیر استاندارد صفحهٔ پیکربندی WAN/PPPoE/VLAN هواوی را در نسخه‌های مختلف فریم‌ور می‌آزماید و گزارش می‌دهد کدام واقعاً **وجود دارند** (HTTP 200 + طول غیرجزئی). تأیید می‌کند این واحد bridge خالص هیچ صفحهٔ سرویس WAN ندارد. |
+| [`read_reset_page.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/read_reset_page.ps1) 🧪 | `reset.asp` را می‌خواند تا فرم‌های reboot/restore-default و اکشن‌های CGI را شمارش کند (فقط‌خواندنی؛ چیزی اجرا نمی‌شود). |
+| [`gpon_auth_probe.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/gpon_auth_probe.ps1) ⭐ | probe **فقط‌خواندنی** برای صفحهٔ پیکربندی auth مربوط به GPON (SN / PLOAM / LOID / equipment-id). نتیجه: چنین صفحه‌ای در این وب‌پنل نیست؛ `get.cgi` یک stub برمی‌گرداند. |
+| [`modem_config_backup.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/modem_config_backup.ps1) ⭐ | دانلودگر **پشتیبان کامل پیکربندی**: وارد می‌شود و `hw_ctree.xml` رمزگذاری‌شده را می‌کشد (چند endpoint پشتیبان را امتحان می‌کند) و یک نسخهٔ زمان‌دار ذخیره می‌کند. فقط‌خواندنی — برای پشتیبان‌گیری *پیش از* هر تغییر آینده. |
 
 ### ۹٫۷ · خوانندگان اطلاعات نوری / SN / دستگاه
 
 | ابزار | چه می‌کند |
 |------|-----------|
-| [`read_sn_optic.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/read_sn_optic.ps1) ⭐ | اطلاعات دستگاه (SN / مدل / نسخه‌ها) را از `deviceinfo.asp` و اطلاعات نوری (توان Tx/Rx، دما، bias) را از `opticinfo.asp` می‌خواند. |
-| [`optic.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/optic.ps1) 🔁 | صفحهٔ اطلاعات نوری را می‌کشد و توان Tx/Rx را چاپ می‌کند. |
-| [`optic2.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/optic2.ps1) 🔁 | نسخهٔ خوانندهٔ نوری (با دور زدن مسیریابی برای رسیدن مستقیم به مودم). |
-| [`opticfind.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/opticfind.ps1) 🔁 | صفحهٔ درست اطلاعات نوری را در چیدمان‌های مختلف فریم‌ور می‌یابد. |
-| [`optread.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/optread.ps1) 🔁 | مقادیر توان نوری را می‌خواند و تجزیه می‌کند. |
-| [`optfinal.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/optfinal.ps1) 🔁 | خوانندهٔ نوری تجمیع‌شدهٔ نهایی. |
-| [`fulloptic.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/fulloptic.ps1) 🔁 | ریختِ کامل نوری به‌علاوهٔ همهٔ hrefها/صفحات InitValue در `index.asp`. |
-| [`deepoptic.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/deepoptic.ps1) 🔁 | خوانندهٔ نوری مقاوم با تلاش‌های مجدد ورود. |
-| [`sninfo.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/sninfo.ps1) 🔁 | توکن‌های SN / سریال / equipment-id را از صفحات اطلاعات دستگاه استخراج می‌کند. |
-| [`ponstate.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/ponstate.ps1) ⭐ | نشانگرهای وضعیت PON/ثبت را از وب‌پنل می‌خواند. |
-| [`linkstate.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/linkstate.ps1) 🔁 | **LinkStatus / LinkTime** نوری را از وب‌پنل می‌خواند. |
-| [`dump.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/dump.ps1) 🧪 | وارد می‌شود و صفحهٔ اطلاعات نوری را یک‌جا می‌گیرد (ریخت سریع). |
-| [`extract_vals.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/extract_vals.ps1) 🧪 | انتساب‌های متغیر جالب JS (مقادیر) را از صفحات وب استخراج می‌کند. |
-| [`media_check.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/media_check.ps1) 🧪 | وضعیت media/اتصال vNIC مربوط به `PPPoE-VLAN827` را در طول زمان پس از تنظیم VLAN 827 نظرسنجی می‌کند. |
+| [`read_sn_optic.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/read_sn_optic.ps1) ⭐ | اطلاعات دستگاه (SN / مدل / نسخه‌ها) را از `deviceinfo.asp` و اطلاعات نوری (توان Tx/Rx، دما، bias) را از `opticinfo.asp` می‌خواند. |
+| [`optic.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/optic.ps1) 🔁 | صفحهٔ اطلاعات نوری را می‌کشد و توان Tx/Rx را چاپ می‌کند. |
+| [`optic2.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/optic2.ps1) 🔁 | نسخهٔ خوانندهٔ نوری (با دور زدن مسیریابی برای رسیدن مستقیم به مودم). |
+| [`opticfind.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/opticfind.ps1) 🔁 | صفحهٔ درست اطلاعات نوری را در چیدمان‌های مختلف فریم‌ور می‌یابد. |
+| [`optread.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/optread.ps1) 🔁 | مقادیر توان نوری را می‌خواند و تجزیه می‌کند. |
+| [`optfinal.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/optfinal.ps1) 🔁 | خوانندهٔ نوری تجمیع‌شدهٔ نهایی. |
+| [`fulloptic.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/fulloptic.ps1) 🔁 | ریختِ کامل نوری به‌علاوهٔ همهٔ hrefها/صفحات InitValue در `index.asp`. |
+| [`deepoptic.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/deepoptic.ps1) 🔁 | خوانندهٔ نوری مقاوم با تلاش‌های مجدد ورود. |
+| [`sninfo.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/sninfo.ps1) 🔁 | توکن‌های SN / سریال / equipment-id را از صفحات اطلاعات دستگاه استخراج می‌کند. |
+| [`ponstate.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/ponstate.ps1) ⭐ | نشانگرهای وضعیت PON/ثبت را از وب‌پنل می‌خواند. |
+| [`linkstate.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/linkstate.ps1) 🔁 | **LinkStatus / LinkTime** نوری را از وب‌پنل می‌خواند. |
+| [`dump.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/dump.ps1) 🧪 | وارد می‌شود و صفحهٔ اطلاعات نوری را یک‌جا می‌گیرد (ریخت سریع). |
+| [`extract_vals.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/extract_vals.ps1) 🧪 | انتساب‌های متغیر جالب JS (مقادیر) را از صفحات وب استخراج می‌کند. |
+| [`media_check.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/media_check.ps1) 🧪 | وضعیت media/اتصال vNIC مربوط به `PPPoE-VLAN827` را در طول زمان پس از تنظیم VLAN 827 نظرسنجی می‌کند. |
 
 ### ۹٫۸ · وضعیت میزبان، مسیریابی و بازگردانی
 
 | ابزار | چه می‌کند |
 |------|-----------|
-| [`backup.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/backup.ps1) ⭐ | وضعیت فعلی شبکه (آداپتورها، vSwitch، ویژگی‌های پیشرفته، `RegVlanid`) را ذخیره می‌کند تا هر تغییر قابل‌بازگشت باشد. |
-| [`state.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/state.ps1) | وضعیت سریع: کدام رابط `192.168.100.2` را دارد، به‌علاوهٔ یک پینگ مودم. |
-| [`state_now.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/state_now.ps1) | عکس‌فوری از vSwitch، حالت VLAN مربوط به vNIC ManagementOS و همهٔ آداپتورها. |
-| [`verify_state.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/verify_state.ps1) ⭐ | مسیر مدیریت (Wi-Fi/Tailscale بالا) + وضعیت VLAN مربوط به vSwitch/vNIC را تأیید می‌کند — بررسی ایمنی پیش/پس از تغییر. |
-| [`verify2.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/verify2.ps1) | زنده‌بودن SSH/میزبان + بالا بودن آداپتورهای مدیریت را تأیید می‌کند. |
-| [`chk.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/chk.ps1) | تأیید می‌کند تگ‌گذاری کار می‌کند: IP روی NIC فیزیکی رفته، vNIC مربوط به VLAN 827 حاضر است، مودم untagged از vNIC تگ‌دار غیرقابل‌دسترس است. |
-| [`routes.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/routes.ps1) | همهٔ رابط‌های IPv4 غیرloopback و مسیر به `192.168.100.1` را فهرست می‌کند. |
-| [`fixroute.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/fixroute.ps1) | یک مسیر on-link با متریک پایین برای زیرشبکهٔ مودم از راه vNIC مربوط به VLAN 827 اضافه می‌کند. |
-| [`xray.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/xray.ps1) | مسیرها/متریک‌های آداپتور `xray_tun` (یک تونل هم‌زیست روی میزبان) را بازرسی می‌کند. |
-| [`do_reboot.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/do_reboot.ps1) ⚠️ | ابتدا untagged بودن را تضمین می‌کند (تا پنل پس از بوت در دسترس باشد) سپس مودم را از راه وب‌پنل ری‌بوت می‌کند. *تنها اقدام تغییردهندهٔ وضعیت مودم؛ عمداً و با حفظ مسیر مدیریت استفاده شده.* |
-| ⭐ [`finalize.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/finalize.ps1) | بازگردانی به حالت پایدار + نوشتن اسکریپت «go-live» (بخش ۹٫۰ را ببینید). |
+| [`backup.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/backup.ps1) ⭐ | وضعیت فعلی شبکه (آداپتورها، vSwitch، ویژگی‌های پیشرفته، `RegVlanid`) را ذخیره می‌کند تا هر تغییر قابل‌بازگشت باشد. |
+| [`state.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/state.ps1) | وضعیت سریع: کدام رابط `192.168.100.2` را دارد، به‌علاوهٔ یک پینگ مودم. |
+| [`state_now.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/state_now.ps1) | عکس‌فوری از vSwitch، حالت VLAN مربوط به vNIC ManagementOS و همهٔ آداپتورها. |
+| [`verify_state.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/verify_state.ps1) ⭐ | مسیر مدیریت (Wi-Fi/Tailscale بالا) + وضعیت VLAN مربوط به vSwitch/vNIC را تأیید می‌کند — بررسی ایمنی پیش/پس از تغییر. |
+| [`verify2.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/verify2.ps1) | زنده‌بودن SSH/میزبان + بالا بودن آداپتورهای مدیریت را تأیید می‌کند. |
+| [`chk.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/chk.ps1) | تأیید می‌کند تگ‌گذاری کار می‌کند: IP روی NIC فیزیکی رفته، vNIC مربوط به VLAN 827 حاضر است، مودم untagged از vNIC تگ‌دار غیرقابل‌دسترس است. |
+| [`routes.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/routes.ps1) | همهٔ رابط‌های IPv4 غیرloopback و مسیر به `192.168.100.1` را فهرست می‌کند. |
+| [`fixroute.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/fixroute.ps1) | یک مسیر on-link با متریک پایین برای زیرشبکهٔ مودم از راه vNIC مربوط به VLAN 827 اضافه می‌کند. |
+| [`xray.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/xray.ps1) | مسیرها/متریک‌های آداپتور `xray_tun` (یک تونل هم‌زیست روی میزبان) را بازرسی می‌کند. |
+| [`do_reboot.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/do_reboot.ps1) ⚠️ | ابتدا untagged بودن را تضمین می‌کند (تا پنل پس از بوت در دسترس باشد) سپس مودم را از راه وب‌پنل ری‌بوت می‌کند. *تنها اقدام تغییردهندهٔ وضعیت مودم؛ عمداً و با حفظ مسیر مدیریت استفاده شده.* |
+| ⭐ [`finalize.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/finalize.ps1) | بازگردانی به حالت پایدار + نوشتن اسکریپت «go-live» (بخش ۹٫۰ را ببینید). |
 
 ### ۹٫۹ · اولیه‌های تزریق فریم خام (C# / wpcap)
 
 | ابزار | چه می‌کند |
 |------|-----------|
-| [`poc_send.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/poc_send.ps1) ⭐ | اثبات‌مفهوم فراخوانی C# به `wpcap.dll` از راه P/Invoke (`pcap_open_live` / `pcap_sendpacket` / `pcap_close`) که **یک** فریم خام PADI با تگ 802.1Q می‌فرستد — همان اولیهٔ تزریقی که اسکنر روی آن ساخته شده است. |
-| [`poc_verify.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/poc_verify.ps1) ⭐ | یک فریم می‌فرستد **و** تأیید می‌کند که ضبط شده است — کارکرد حلقهٔ تزریق‌وشنود روی `MonTrunk` را سرتاسری اثبات می‌کند. |
+| [`poc_send.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/poc_send.ps1) ⭐ | اثبات‌مفهوم فراخوانی C# به `wpcap.dll` از راه P/Invoke (`pcap_open_live` / `pcap_sendpacket` / `pcap_close`) که **یک** فریم خام PADI با تگ 802.1Q می‌فرستد — همان اولیهٔ تزریقی که اسکنر روی آن ساخته شده است. |
+| [`poc_verify.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/poc_verify.ps1) ⭐ | یک فریم می‌فرستد **و** تأیید می‌کند که ضبط شده است — کارکرد حلقهٔ تزریق‌وشنود روی `MonTrunk` را سرتاسری اثبات می‌کند. |
 
 ### ۹٫۱۰ · کمک‌ابزارهای shell (اجرا روی تونل reverse-SSH)
 
@@ -599,25 +599,25 @@ hard-code یا چاپ نمی‌کنند.
 
 | ابزار | چه می‌کند |
 |------|-----------|
-| [`win.sh`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/win.sh) ⭐ | یک فرمان تکی را روی میزبان ویندوز از راه تونل reverse-SSH اجرا می‌کند (`sshpass` + پورت 2222). |
-| [`ps.sh`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/ps.sh) ⭐ | یک اسکریپت PowerShell را از **stdin** روی ویندوز اجرا می‌کند و آن را base64 می‌کند (UTF-16LE با `-EncodedCommand`) تا از مشکلات escaping پرهیز شود. |
-| [`runfile.sh`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/runfile.sh) ⭐ | یک `.ps1` محلی را با **scp** به میزبان ویندوز می‌فرستد و اجرا می‌کند — مسیر مطمئن برای اسکریپت‌های بلند (برای اسکنر/آنالایزر استفاده شد). |
-| [`putcreds.sh`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/putcreds.sh) | فایل drop گواهی PPPoE را روی ویندوز از راه stdin می‌نویسد (هرگز روی خط فرمان). |
+| [`win.sh`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/win.sh) ⭐ | یک فرمان تکی را روی میزبان ویندوز از راه تونل reverse-SSH اجرا می‌کند (`sshpass` + پورت 2222). |
+| [`ps.sh`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/ps.sh) ⭐ | یک اسکریپت PowerShell را از **stdin** روی ویندوز اجرا می‌کند و آن را base64 می‌کند (UTF-16LE با `-EncodedCommand`) تا از مشکلات escaping پرهیز شود. |
+| [`runfile.sh`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/runfile.sh) ⭐ | یک `.ps1` محلی را با **scp** به میزبان ویندوز می‌فرستد و اجرا می‌کند — مسیر مطمئن برای اسکریپت‌های بلند (برای اسکنر/آنالایزر استفاده شد). |
+| [`putcreds.sh`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/putcreds.sh) | فایل drop گواهی PPPoE را روی ویندوز از راه stdin می‌نویسد (هرگز روی خط فرمان). |
 
 ---
 
 ## ۱۰ · فهرست فرمان‌های تلنت
 
-فهرست‌های فرمانِ فقط‌خواندنی که به [`telnet_run.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/telnet_run.ps1)
+فهرست‌های فرمانِ فقط‌خواندنی که به [`telnet_run.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/telnet_run.ps1)
 (با `-CmdFile`) داده می‌شوند. هدف آن‌ها کنسول مهندسی HG8310M (`SU_WAP>`) است.
 
 | فهرست | هدف / فرمان‌های کلیدی |
 |-------|------------------------|
-| [`tcmds_read.txt`](https://github.com/0xRadikal/Fix-Vlan/blob/main/telnet-cmds/tcmds_read.txt) | **خواندن‌های اصلی**: `display version` / `inner version` / `sysinfo` / `sn` / `optic` / `onu info` / `access mode` / `optmode`، `get rogue status`، `display pppoe_em result`، `omcicmd alarm show`، `display pon statistics`، `display wan layer all`، `display startup info`. |
-| [`tcmds_omci.txt`](https://github.com/0xRadikal/Fix-Vlan/blob/main/telnet-cmds/tcmds_omci.txt) | ریختِ کمینهٔ MIB مربوط به OMCI: `omcicmd mib show`. |
-| [`tcmds_omci2.txt`](https://github.com/0xRadikal/Fix-Vlan/blob/main/telnet-cmds/tcmds_omci2.txt) | MIB عمیق‌تر OMCI (`mib show 0/256/266/268/281`)، `show flow/qos`، `pm show`، `display oam l2shell ethvlan`، `display flow`. |
-| [`tcmds_flow.txt`](https://github.com/0xRadikal/Fix-Vlan/blob/main/telnet-cmds/tcmds_flow.txt) | شمارنده‌های flow / port / MAC: `omcicmd show flow 0`، `display port statistics`، `display macaddress`، `display lanmac/wanmac/productmac`، `display onu info`، `display pon statistics`. |
-| [`tcmds_gem.txt`](https://github.com/0xRadikal/Fix-Vlan/blob/main/telnet-cmds/tcmds_gem.txt) | **probeهای تعیین‌کنندهٔ GEM / T-CONT**: `omcicmd show flow/qos all`، `get poncnt upgemport`، `display poncnt gemport upstatistic`، `display poncnt up/dnstatistic`، `display wan layer all`، `display access mode`. *همین‌جا بود که `ERROR 0xfc000105` (نبود GEM دادهٔ upstream) ظاهر شد.* |
+| [`tcmds_read.txt`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/telnet-cmds/tcmds_read.txt) | **خواندن‌های اصلی**: `display version` / `inner version` / `sysinfo` / `sn` / `optic` / `onu info` / `access mode` / `optmode`، `get rogue status`، `display pppoe_em result`، `omcicmd alarm show`، `display pon statistics`، `display wan layer all`، `display startup info`. |
+| [`tcmds_omci.txt`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/telnet-cmds/tcmds_omci.txt) | ریختِ کمینهٔ MIB مربوط به OMCI: `omcicmd mib show`. |
+| [`tcmds_omci2.txt`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/telnet-cmds/tcmds_omci2.txt) | MIB عمیق‌تر OMCI (`mib show 0/256/266/268/281`)، `show flow/qos`، `pm show`، `display oam l2shell ethvlan`، `display flow`. |
+| [`tcmds_flow.txt`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/telnet-cmds/tcmds_flow.txt) | شمارنده‌های flow / port / MAC: `omcicmd show flow 0`، `display port statistics`، `display macaddress`، `display lanmac/wanmac/productmac`، `display onu info`، `display pon statistics`. |
+| [`tcmds_gem.txt`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/telnet-cmds/tcmds_gem.txt) | **probeهای تعیین‌کنندهٔ GEM / T-CONT**: `omcicmd show flow/qos all`، `get poncnt upgemport`، `display poncnt gemport upstatistic`، `display poncnt up/dnstatistic`، `display wan layer all`، `display access mode`. *همین‌جا بود که `ERROR 0xfc000105` (نبود GEM دادهٔ upstream) ظاهر شد.* |
 
 ---
 
@@ -648,7 +648,7 @@ hard-code یا چاپ نمی‌کنند.
 * رمزها از متغیرهای محیطی (`FV_MODEM_PW`، `FV_TELNET_CREDS`) می‌آیند و مقدارِ
   نبوده خطا تولید می‌کند — اسکریپت‌ها دیگر نمی‌توانند یک رشتهٔ placeholder را
   به‌عنوان رمز بفرستند و شکستِ ورود را با «پاسخ خالی» اشتباه بگیرند.
-* [`.gitignore`](https://github.com/0xRadikal/Fix-Vlan/blob/main/.gitignore) همهٔ
+* [`.gitignore`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/.gitignore) همهٔ
   `*.env`، فایل‌های drop گواهی (`pc.txt`, `mc*.txt`)، توکن‌ها و ضبط‌های پکت
   (`*.pcapng`) را استثنا می‌کند تا هرگز کامیت نشوند.
 * توکن GitHubِ استفاده‌شده برای push **هرگز** در git config ذخیره یا کامیت نمی‌شود — فقط در زمان push در URL ارائه می‌شود.
@@ -733,7 +733,7 @@ IP مودم. الان تمام **۲۷** بدنهٔ لاگین از `$(Get-FvMode
 ### ۱۱.۲ · نگهبانِ زمانِ کامیت برای جلوگیری از لو رفتنِ دوبارهٔ مقادیر واقعی
 
 یک‌بار پاک کردنِ مقادیر لو‌رفته کافی نیست — هیچ چیزی جلوی بازگشتشان را
-نمی‌گرفت. فایل [`.githooks/pre-commit`](https://github.com/0xRadikal/Fix-Vlan/blob/main/.githooks/pre-commit)
+نمی‌گرفت. فایل [`.githooks/pre-commit`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/.githooks/pre-commit)
 **فقط محتوای stage‌شده** را اسکن می‌کند و اگر مقداری واقعی برگشته باشد، کامیت را
 رد می‌کند. فعال‌سازی، یک‌بار در هر clone:
 
@@ -777,9 +777,9 @@ Markdown هم همچنان مسدود می‌شوند.
 ### کارهای باقی‌مانده / گام‌های بعدی
 
 - [ ] **اقدام ISP:** تخصیص سرویس دادهٔ GEM/T-CONT/VLAN/bridge برای این مودم (بخش [§۷](#۷--اپراتور-isp-چه-باید-بکند) را ببینید).
-- [ ] **پشتیبان کامل پیکربندی** مودم *پیش از* هر تغییر آینده (ابزار آماده است: [`modem_config_backup.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/modem_config_backup.ps1)).
+- [ ] **پشتیبان کامل پیکربندی** مودم *پیش از* هر تغییر آینده (ابزار آماده است: [`modem_config_backup.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/modem_config_backup.ps1)).
 - [ ] **ارتقای فریم‌ور** برای پایداری — *با این هشدار صادقانه که سرویس گم‌شدهٔ بالادست را نخواهد ساخت*.
-- [ ] **راه‌اندازی (go-live):** به‌محض تخصیص سرویس توسط ISP، اسکریپتی را که [`finalize.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/finalize.ps1) تولید می‌کند اجرا کنید تا VLAN 827 دوباره تگ‌گذاری و اتصال برقرار شود.
+- [ ] **راه‌اندازی (go-live):** به‌محض تخصیص سرویس توسط ISP، اسکریپتی را که [`finalize.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/finalize.ps1) تولید می‌کند اجرا کنید تا VLAN 827 دوباره تگ‌گذاری و اتصال برقرار شود.
 
 ---
 
@@ -917,7 +917,7 @@ Huawei (HG8010، HG8240، HG8245، HG8145) معمولاً نقاط مشابهی 
 | | |
 |---|---|
 | 🤝 **مشارکت** | [`CONTRIBUTING.md`](CONTRIBUTING.md) را ببینید. قاعده این است: *ادعا باید اثبات‌پذیر باشد، نه محتمل* — یک ضبط پکت یا خروجی CLI بیاورید. |
-| 🐛 **گزارش باگ / درخواست کمک** | از [قالب‌های issue](https://github.com/0xRadikal/Fix-Vlan/issues/new/choose) استفاده کنید. **نخست همهٔ اطلاعات محرمانه را بپوشانید.** |
+| 🐛 **گزارش باگ / درخواست کمک** | از [قالب‌های issue](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/issues/new/choose) استفاده کنید. **نخست همهٔ اطلاعات محرمانه را بپوشانید.** |
 | 🔒 **امنیت** | [`SECURITY.md`](SECURITY.md) را ببینید. لطفاً آسیب‌پذیری‌ها را **خصوصی** گزارش کنید. |
 | 📜 **مجوز** | [MIT](LICENSE) — استفاده، تغییر و توزیع آزاد است. |
 | 🤗 **منشور رفتار** | [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) |
@@ -940,6 +940,6 @@ tshark، Wireshark، تحلیل پکت، شبکه با PowerShell، عیب‌ی�
 
 *ساخته‌شده با روش‌شناسی از پایین‌به‌بالا و شاهدمحور — بدون حدس، هر ادعا با یک فریم ضبط‌شده یا خروجی CLI دستگاه پشتیبانی می‌شود.*
 
-**[⬆ بازگشت به بالا](#fix-vlan--جعبه‌ابزار-عیب‌یابی-pppoe-روی-فیبر-نوری-gpon)**
+**[⬆ بازگشت به بالا](#عیب‌یابی-pppoe-و-vlan-و-gpon--رفع-خطای-651-روی-فیبر-نوری)**
 
 </div>

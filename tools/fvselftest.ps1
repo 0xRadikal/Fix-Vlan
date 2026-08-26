@@ -106,7 +106,7 @@ function Write-TestPcap {
     $bw.Flush(); $bw.Close(); $fs.Close()
 }
 
-Write-Output "===================== Fix-Vlan TOOLCHAIN SELF-TEST ====================="
+Write-Output "================== PPPoE/VLAN/GPON TOOLCHAIN SELF-TEST =================="
 
 # --- 0) tshark must be locatable ---------------------------------------------
 try {

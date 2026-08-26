@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==========================================================================
-#  Fix-Vlan · pre-commit secret / live-value guard
+#  pppoe-vlan-gpon-diagnostics · pre-commit secret / live-value guard
 # ==========================================================================
 #  Purpose
 #  -------

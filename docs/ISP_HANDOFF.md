@@ -10,9 +10,9 @@
 > **پوشانده (masked)** شده است.
 
 Related documents · اسناد مرتبط:
-[English README](https://github.com/0xRadikal/Fix-Vlan/blob/main/README.md) ·
-[README فارسی](https://github.com/0xRadikal/Fix-Vlan/blob/main/README.fa.md) ·
-[Full investigation log](https://github.com/0xRadikal/Fix-Vlan/blob/main/docs/SESSION_LOG.md)
+[English README](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/README.md) ·
+[README فارسی](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/README.fa.md) ·
+[Full investigation log](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/docs/SESSION_LOG.md)
 
 ---
 

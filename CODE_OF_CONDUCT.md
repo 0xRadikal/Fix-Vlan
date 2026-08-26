@@ -29,7 +29,7 @@ Examples of unacceptable behaviour:
 ## Enforcement
 
 Instances of abusive behaviour may be reported to the maintainer via a
-[private security advisory](https://github.com/0xRadikal/Fix-Vlan/security/advisories/new)
+[private security advisory](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/security/advisories/new)
 or by opening an issue if the matter is not sensitive. All complaints will be
 reviewed and investigated promptly and fairly.
 

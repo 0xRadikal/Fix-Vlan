@@ -11,9 +11,9 @@ body:
         This repository documents a fully diagnosed case of **PPPoE error 651
         over GPON** where the root cause was an **OLT-side provisioning gap**.
 
-        * [Root cause analysis (§6)](https://github.com/0xRadikal/Fix-Vlan/blob/main/README.md#6--root-cause-verified-not-guessed)
-        * [What the ISP must do (§7)](https://github.com/0xRadikal/Fix-Vlan/blob/main/README.md#7--what-the-isp-must-do)
-        * [Ready-to-send ISP hand-off letter](https://github.com/0xRadikal/Fix-Vlan/blob/main/docs/ISP_HANDOFF.md)
+        * [Root cause analysis (§6)](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/README.md#6--root-cause-verified-not-guessed)
+        * [What the ISP must do (§7)](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/README.md#7--what-the-isp-must-do)
+        * [Ready-to-send ISP hand-off letter](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/docs/ISP_HANDOFF.md)
 
         ⚠️ **Redact** all credentials, serials, MACs and public IPs below.
 

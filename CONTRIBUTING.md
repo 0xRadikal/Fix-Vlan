@@ -1,4 +1,4 @@
-# Contributing to Fix-Vlan
+# Contributing to PPPoE VLAN GPON Diagnostics
 
 Thanks for considering a contribution. This repository is a **diagnostic
 toolkit plus an evidence-backed case study**, so the bar for accuracy is

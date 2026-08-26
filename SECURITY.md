@@ -2,7 +2,7 @@
 
 ## Scope
 
-`Fix-Vlan` is a **read-only diagnostic toolkit** for PPPoE / GPON fiber
+`pppoe-vlan-gpon-diagnostics` is a **read-only diagnostic toolkit** for PPPoE / GPON fiber
 troubleshooting. It sends PPPoE Discovery frames (`PADI`) and reads device
 state over HTTP and telnet. It does **not** reconfigure an OLT, and it does
 **not** attempt authentication bypass against any operator equipment.
@@ -18,7 +18,7 @@ state over HTTP and telnet. It does **not** reconfigure an OLT, and it does
 
 Please **do not open a public issue** for a security problem.
 
-1. Open a [private security advisory](https://github.com/0xRadikal/Fix-Vlan/security/advisories/new).
+1. Open a [private security advisory](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/security/advisories/new).
 2. Include: affected script, reproduction steps, and observed impact.
 3. You will get an acknowledgement within **7 days**.
 

@@ -1,6 +1,6 @@
 <div align="center">
 
-# Fix-Vlan — PPPoE over GPON Fiber Diagnostics Toolkit
+# PPPoE VLAN GPON Diagnostics — Fix PPPoE Error 651 on GPON Fiber
 
 ### Fix PPPoE Error 651 · Diagnose “No PADO” · 802.1Q VLAN Sweep 1–4094 · GPON / ONU / OLT Analysis
 
@@ -23,7 +23,7 @@ of a fiber connection that never authenticated — root-caused to the operator�
 
 ---
 
-**Fix-Vlan** is an open-source **PPPoE and GPON fiber troubleshooting toolkit** for
+**PPPoE VLAN GPON Diagnostics** is an open-source **PPPoE and GPON fiber troubleshooting toolkit** for
 Windows, written in **PowerShell**. Use it to find out *why* a fiber line will not
 connect — when the ONT shows a healthy optical link but **PPPoE dial-up fails with
 Windows error 651** and **no `PADO` packet ever comes back**.
@@ -71,8 +71,8 @@ plus a **ready-to-send hand-off letter** you can give your operator.
 
 ```powershell
 # 0. Clone, and turn on the secret-leak guard (recommended)
-git clone https://github.com/0xRadikal/Fix-Vlan.git
-cd Fix-Vlan
+git clone https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics.git
+cd pppoe-vlan-gpon-diagnostics
 git config core.hooksPath .githooks
 
 # 1. FIRST: prove the toolchain can actually detect a reply.
@@ -175,9 +175,9 @@ independent techniques to make every result *trustworthy* rather than merely *pl
 
 | # | Principle | How it was enforced |
 |---|-----------|---------------------|
-| 1 | **Positive control** | Before trusting any "0 PADO" result, synthetic `PADO`/`PADS` frames were injected on VLAN 827 to **prove the detector is not blind** (see [`positive_control.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/positive_control.ps1)). |
+| 1 | **Positive control** | Before trusting any "0 PADO" result, synthetic `PADO`/`PADS` frames were injected on VLAN 827 to **prove the detector is not blind** (see [`positive_control.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/positive_control.ps1)). |
 | 2 | **Cross-layer corroboration** | The L2 sweep result was cross-checked against the ONT's own **GPON engineering-CLI counters** over telnet — two independent sources agreeing. |
-| 3 | **Well-formedness proof** | Our own PADIs were verified to be correctly 802.1Q-tagged (`eth.type==0x8100`, `vlan.etype==0x8863`) before concluding "no reply" (see [`deep_frame_probe.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/deep_frame_probe.ps1)). |
+| 3 | **Well-formedness proof** | Our own PADIs were verified to be correctly 802.1Q-tagged (`eth.type==0x8100`, `vlan.etype==0x8863`) before concluding "no reply" (see [`deep_frame_probe.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/deep_frame_probe.ps1)). |
 | 4 | **Field-name verification** | The tshark filter fields themselves were validated — which uncovered a real analyzer bug (below). |
 
 ### 🐞 The analyzer bug that was found and fixed
@@ -333,14 +333,14 @@ never reaches the BRAS and no `PADO` is ever returned.
 
 > 📄 A **ready-to-send, bilingual (English + Persian)** version of this request —
 > with the full evidence table — is provided in
-> [`docs/ISP_HANDOFF.md`](https://github.com/0xRadikal/Fix-Vlan/blob/main/docs/ISP_HANDOFF.md).
+> [`docs/ISP_HANDOFF.md`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/docs/ISP_HANDOFF.md).
 
 ---
 
 ## 8 · Repository Layout
 
 ```text
-Fix-Vlan/
+pppoe-vlan-gpon-diagnostics/
 ├── README.md                 ← this document (English)
 ├── README.fa.md              ← Persian translation (نسخهٔ فارسی)
 ├── .gitignore                ← excludes secrets & packet captures
@@ -361,7 +361,7 @@ Fix-Vlan/
 ### 8.1 · Configuration — nothing sensitive is hard-coded
 
 Every environment-specific value (host MAC, Npcap device GUID, Wireshark path,
-passwords) is resolved **at run time** by [`tools/fvconfig.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/fvconfig.ps1).
+passwords) is resolved **at run time** by [`tools/fvconfig.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/fvconfig.ps1).
 Earlier revisions hard-coded a real MAC and a machine-specific Npcap GUID, and —
 after the public scrubbing pass — left literal `<REDACTED_MAC>` /
 `<REDACTED_WEB_PW>` strings being used as *live values*, which produced
@@ -395,18 +395,18 @@ $env:FV_MODEM_PW = '<ont-web-password>'
 .\tools\scan_analyze.ps1 -Pcap C:\Windows\Temp\scan_1_4094.pcapng
 ```
 
-> ⚠️ [`do_reboot.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/do_reboot.ps1)
+> ⚠️ [`do_reboot.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/do_reboot.ps1)
 > is the only **service-interrupting** tool. It now requires explicit
 > confirmation — use `-WhatIf` to preview, `-Force` for unattended runs.
 
-📄 **Full narrative:** [`docs/SESSION_LOG.md`](https://github.com/0xRadikal/Fix-Vlan/blob/main/docs/SESSION_LOG.md)
-· **ISP hand-off:** [`docs/ISP_HANDOFF.md`](https://github.com/0xRadikal/Fix-Vlan/blob/main/docs/ISP_HANDOFF.md)
-· **Persian README:** [`README.fa.md`](https://github.com/0xRadikal/Fix-Vlan/blob/main/README.fa.md)
+📄 **Full narrative:** [`docs/SESSION_LOG.md`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/docs/SESSION_LOG.md)
+· **ISP hand-off:** [`docs/ISP_HANDOFF.md`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/docs/ISP_HANDOFF.md)
+· **Persian README:** [`README.fa.md`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/README.fa.md)
 
 ---
 ## 9 · Complete Tool Reference
 
-Every file under [`tools/`](https://github.com/0xRadikal/Fix-Vlan/tree/main/tools) is
+Every file under [`tools/`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/tree/main/tools) is
 listed below, grouped by purpose, with a direct link and a description of **what it
 does and why it exists**. The tools were built iteratively during a live
 investigation, so some groups contain several evolutionary variants of the same idea
@@ -418,52 +418,52 @@ Legend: ⭐ = primary/decisive tool · 🔁 = evolutionary variant/iteration · 
 
 | Tool | What it does |
 |------|--------------|
-| ⭐ [`fvselftest.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/fvselftest.ps1) | **Run this first.** Builds a synthetic capture that *provably* contains PADI/PADO/PADR/PADS/PADT, then asserts that every field name and display filter this repo uses finds exactly what it should (22 assertions). Needs only tshark — no ONT, no Npcap, no hardware. **Exit 0 is the precondition for trusting any "0 PADO" result.** |
-| ⭐ [`fvconfig.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/fvconfig.ps1) | **Shared configuration module** (dot-sourced by every tool). Resolves the source MAC, Npcap device, `tshark`/`dumpcap` paths and modem/telnet credentials **at run time** from environment variables or live adapter discovery, and *throws* when a value cannot be resolved — so no placeholder can ever be used as a live value. `Show-FvConfig` prints what was resolved (never the password). See [§8.1](#81--configuration--nothing-sensitive-is-hard-coded). |
-| ⭐ [`vlan_scanner.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/vlan_scanner.ps1) | **The VLAN scanner.** C# P/Invoke to `wpcap.dll`; sends one 802.1Q-tagged `PADI` **per VLAN** on the `MonTrunk` trunk port, encoding the VLAN id in the Host-Uniq tag (`"VL"+hi+lo`) so replies can be attributed. Params `-Start 1 -End 4094`, 8 ms spacing. This is the engine of the full 1–4094 sweep. |
-| ⭐ [`scan_analyze.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/scan_analyze.ps1) | **The analyzer (bug-fixed).** tshark-based; counts `PADO`/`PADS` and extracts VLAN + Host-Uniq. Contains the critical **`pppoed.code` → `pppoe.code`** fix for Wireshark 4.6.5 — now applied across **all** analyzer scripts, not just this one (see the [follow-up audit](#️-follow-up-audit-the-fix-was-originally-incomplete)). Usage: `scan_analyze.ps1 -Pcap <capture.pcapng>`. |
-| ⭐ [`positive_control.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/positive_control.ps1) | **Proves the analyzer is not blind.** Injects synthetic `PADO (0x07)` + `PADS (0x65)` frames on VLAN 827 (fake server MAC → our MAC) via `wpcap`, then confirms `scan_analyze.ps1` detects them. Validated `PADO=6/PADS=6`. |
-| ⭐ [`diag_fields.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/diag_fields.ps1) | **Field-name discovery.** Runs the positive-control pcap through both `pppoed.code` and `pppoe.code` filters to prove which field name is correct in tshark 4.6.5. This is how the analyzer bug was pinned down. |
-| ⭐ [`deep_frame_probe.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/deep_frame_probe.ps1) | **Proves our PADIs are well-formed.** Confirms `eth.src==our MAC`, `eth.type==0x8100`, `vlan.etype==0x8863` — i.e. our probes really are correctly VLAN-tagged PPPoE-discovery frames before we conclude "no reply". |
-| ⭐ [`telnet_login2.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/telnet_login2.ps1) | **The telnet key.** Raw-TCP telnet client (no `telnet.exe` dependency) with IAC negotiation and a credential-fallback list; on success runs `?` to enumerate the CLI and probes `su` (engineer mode). Read-only. *(Working credentials masked.)* |
-| ⭐ [`telnet_run.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/telnet_run.ps1) | **The telnet workhorse.** Generic runner: logs in, enters `su` (`SU_WAP>`), then executes a list of commands from a `-CmdFile` and prints each command + output. Reads credentials from an external file (not hard-coded). Used with the [`telnet-cmds/`](#10--telnet-command-lists) lists. |
-| ⭐ [`finalize.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/finalize.ps1) | **Restore-to-stable.** Returns the main vNIC to *untagged* (so the modem web panel + management path stay reachable), keeps `MonTrunk` enabled, and writes a ready-to-run **"go-live"** script to re-tag VLAN 827 and dial the moment the ISP provisions the service. |
+| ⭐ [`fvselftest.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/fvselftest.ps1) | **Run this first.** Builds a synthetic capture that *provably* contains PADI/PADO/PADR/PADS/PADT, then asserts that every field name and display filter this repo uses finds exactly what it should (22 assertions). Needs only tshark — no ONT, no Npcap, no hardware. **Exit 0 is the precondition for trusting any "0 PADO" result.** |
+| ⭐ [`fvconfig.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/fvconfig.ps1) | **Shared configuration module** (dot-sourced by every tool). Resolves the source MAC, Npcap device, `tshark`/`dumpcap` paths and modem/telnet credentials **at run time** from environment variables or live adapter discovery, and *throws* when a value cannot be resolved — so no placeholder can ever be used as a live value. `Show-FvConfig` prints what was resolved (never the password). See [§8.1](#81--configuration--nothing-sensitive-is-hard-coded). |
+| ⭐ [`vlan_scanner.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/vlan_scanner.ps1) | **The VLAN scanner.** C# P/Invoke to `wpcap.dll`; sends one 802.1Q-tagged `PADI` **per VLAN** on the `MonTrunk` trunk port, encoding the VLAN id in the Host-Uniq tag (`"VL"+hi+lo`) so replies can be attributed. Params `-Start 1 -End 4094`, 8 ms spacing. This is the engine of the full 1–4094 sweep. |
+| ⭐ [`scan_analyze.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/scan_analyze.ps1) | **The analyzer (bug-fixed).** tshark-based; counts `PADO`/`PADS` and extracts VLAN + Host-Uniq. Contains the critical **`pppoed.code` → `pppoe.code`** fix for Wireshark 4.6.5 — now applied across **all** analyzer scripts, not just this one (see the [follow-up audit](#️-follow-up-audit-the-fix-was-originally-incomplete)). Usage: `scan_analyze.ps1 -Pcap <capture.pcapng>`. |
+| ⭐ [`positive_control.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/positive_control.ps1) | **Proves the analyzer is not blind.** Injects synthetic `PADO (0x07)` + `PADS (0x65)` frames on VLAN 827 (fake server MAC → our MAC) via `wpcap`, then confirms `scan_analyze.ps1` detects them. Validated `PADO=6/PADS=6`. |
+| ⭐ [`diag_fields.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/diag_fields.ps1) | **Field-name discovery.** Runs the positive-control pcap through both `pppoed.code` and `pppoe.code` filters to prove which field name is correct in tshark 4.6.5. This is how the analyzer bug was pinned down. |
+| ⭐ [`deep_frame_probe.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/deep_frame_probe.ps1) | **Proves our PADIs are well-formed.** Confirms `eth.src==our MAC`, `eth.type==0x8100`, `vlan.etype==0x8863` — i.e. our probes really are correctly VLAN-tagged PPPoE-discovery frames before we conclude "no reply". |
+| ⭐ [`telnet_login2.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/telnet_login2.ps1) | **The telnet key.** Raw-TCP telnet client (no `telnet.exe` dependency) with IAC negotiation and a credential-fallback list; on success runs `?` to enumerate the CLI and probes `su` (engineer mode). Read-only. *(Working credentials masked.)* |
+| ⭐ [`telnet_run.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/telnet_run.ps1) | **The telnet workhorse.** Generic runner: logs in, enters `su` (`SU_WAP>`), then executes a list of commands from a `-CmdFile` and prints each command + output. Reads credentials from an external file (not hard-coded). Used with the [`telnet-cmds/`](#10--telnet-command-lists) lists. |
+| ⭐ [`finalize.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/finalize.ps1) | **Restore-to-stable.** Returns the main vNIC to *untagged* (so the modem web panel + management path stay reachable), keeps `MonTrunk` enabled, and writes a ready-to-run **"go-live"** script to re-tag VLAN 827 and dial the moment the ISP provisions the service. |
 
 ### 9.1 · Environment & vSwitch setup
 
 | Tool | What it does |
 |------|--------------|
-| [`caps.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/caps.ps1) | Reports Windows edition, Hyper-V feature/module state, and NIC driver info — a capability snapshot of the host. |
-| [`mkvsw.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/mkvsw.ps1) | Creates the External Hyper-V vSwitch bound to the Realtek NIC (`AllowManagementOS=true`) and resets the driver-level `RegVlanid` to 0. |
-| [`vsw.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/vsw.ps1) | Lists existing VM switches, host vNICs, and all net adapters (including hidden/virtual). |
-| [`trunkcap.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/trunkcap.ps1) | Adds the second management vNIC **`MonTrunk`** on the same vSwitch in **trunk** mode (`AllowedVlanIdList 1-1000`) so 802.1Q tags are visible to capture. |
-| [`cleanmon.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/cleanmon.ps1) | Disables all L3 protocol bindings on `MonTrunk` (but not Npcap) so RAS/PPPoE can't accidentally use it — keeps it a pure sniffer. |
-| [`chkmon.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/chkmon.ps1) | Prints the current protocol bindings on `MonTrunk` and `PPPoE-VLAN827`. |
-| [`whichnic.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/whichnic.ps1) | Maps every adapter's MAC/ifIndex/status/description — used to identify which vNIC is which. |
-| [`iflist.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/iflist.ps1) | Lists dumpcap capture interfaces and maps NetAdapter name → GUID (needed to build the `\Device\NPF_{GUID}` path). |
-| [`caplist.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/caplist.ps1) | Prints the dumpcap version and its numbered capture-interface list. |
-| [`pychk.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/pychk.ps1) | Checks whether Python / Scapy exist on the host — they don't, which is *why* the C#/wpcap approach was chosen. |
-| [`inspect.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/inspect.ps1) | Inspects NIC filter-driver stacking, ESET/firewall processes, Windows Firewall profiles, and RAS/PPPoE phonebook entries. |
+| [`caps.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/caps.ps1) | Reports Windows edition, Hyper-V feature/module state, and NIC driver info — a capability snapshot of the host. |
+| [`mkvsw.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/mkvsw.ps1) | Creates the External Hyper-V vSwitch bound to the Realtek NIC (`AllowManagementOS=true`) and resets the driver-level `RegVlanid` to 0. |
+| [`vsw.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/vsw.ps1) | Lists existing VM switches, host vNICs, and all net adapters (including hidden/virtual). |
+| [`trunkcap.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/trunkcap.ps1) | Adds the second management vNIC **`MonTrunk`** on the same vSwitch in **trunk** mode (`AllowedVlanIdList 1-1000`) so 802.1Q tags are visible to capture. |
+| [`cleanmon.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/cleanmon.ps1) | Disables all L3 protocol bindings on `MonTrunk` (but not Npcap) so RAS/PPPoE can't accidentally use it — keeps it a pure sniffer. |
+| [`chkmon.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/chkmon.ps1) | Prints the current protocol bindings on `MonTrunk` and `PPPoE-VLAN827`. |
+| [`whichnic.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/whichnic.ps1) | Maps every adapter's MAC/ifIndex/status/description — used to identify which vNIC is which. |
+| [`iflist.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/iflist.ps1) | Lists dumpcap capture interfaces and maps NetAdapter name → GUID (needed to build the `\Device\NPF_{GUID}` path). |
+| [`caplist.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/caplist.ps1) | Prints the dumpcap version and its numbered capture-interface list. |
+| [`pychk.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/pychk.ps1) | Checks whether Python / Scapy exist on the host — they don't, which is *why* the C#/wpcap approach was chosen. |
+| [`inspect.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/inspect.ps1) | Inspects NIC filter-driver stacking, ESET/firewall processes, Windows Firewall profiles, and RAS/PPPoE phonebook entries. |
 
 ### 9.2 · VLAN configuration & verification
 
 | Tool | What it does |
 |------|--------------|
-| [`setvlan.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/setvlan.ps1) | Reads and sets the driver-level `RegVlanid` (VLAN 827) advanced property on the physical Ethernet adapter. |
-| [`vlandef.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/vlandef.ps1) | Shows the current `RegVlanid` value and the IP config on Ethernet. |
-| [`vlanverify.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/vlanverify.ps1) | Confirms `RegVlanid` and restarts the adapter to force the VLAN setting to apply. |
-| [`vlanproof.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/vlanproof.ps1) | Clears ARP and pings the modem to prove the VLAN vNIC path works. |
-| [`vlantest.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/vlantest.ps1) 🧪 | Captures and counts how many frames actually carry a VLAN tag — an early check that tagging is happening. |
-| [`untag.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/untag.ps1) | Sets the `PPPoE-VLAN827` vNIC back to **untagged** and re-tests the modem HTTP GET (restore reachability). |
-| [`vsweep.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/vsweep.ps1) 🔁 | Parametrised access/trunk VLAN setter (`-Mode access -Vlan 827`) used as a building block by the sweep scripts. |
-| [`multisweep.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/multisweep.ps1) 🔁 | Dials across a small explicit VLAN list (e.g. `838,10,11,20,100`) and reports PPPoE results — a pre-cursor to the full scanner. |
-| [`quicksweep.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/quicksweep.ps1) 🔁 | Fast two/three-VLAN dial sweep for quick spot-checks. |
-| [`bgsweep.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/bgsweep.ps1) 🔁 | Background sweep: sets a VLAN, dials, captures, and analyzes — an automation harness. |
-| [`run_827.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/run_827.ps1) 🔁 | Sets the vNIC to VLAN 827, dials, captures on MonTrunk, and reports PPPoE codes. |
-| [`run_311.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/run_311.ps1) 🔁 | Same harness targeting VLAN 311 (candidate VLAN test). |
-| [`run_312.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/run_312.ps1) 🔁 | Same harness targeting VLAN 312 (candidate VLAN test). |
-| [`run_unt.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/run_unt.ps1) 🔁 | Same harness in the **untagged** case (PC untagged, ONT tags). |
-| [`run827.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/run827.ps1) 🔁 | Minimal one-liner wrapper that invokes the VLAN-827 run. |
+| [`setvlan.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/setvlan.ps1) | Reads and sets the driver-level `RegVlanid` (VLAN 827) advanced property on the physical Ethernet adapter. |
+| [`vlandef.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/vlandef.ps1) | Shows the current `RegVlanid` value and the IP config on Ethernet. |
+| [`vlanverify.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/vlanverify.ps1) | Confirms `RegVlanid` and restarts the adapter to force the VLAN setting to apply. |
+| [`vlanproof.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/vlanproof.ps1) | Clears ARP and pings the modem to prove the VLAN vNIC path works. |
+| [`vlantest.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/vlantest.ps1) 🧪 | Captures and counts how many frames actually carry a VLAN tag — an early check that tagging is happening. |
+| [`untag.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/untag.ps1) | Sets the `PPPoE-VLAN827` vNIC back to **untagged** and re-tests the modem HTTP GET (restore reachability). |
+| [`vsweep.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/vsweep.ps1) 🔁 | Parametrised access/trunk VLAN setter (`-Mode access -Vlan 827`) used as a building block by the sweep scripts. |
+| [`multisweep.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/multisweep.ps1) 🔁 | Dials across a small explicit VLAN list (e.g. `838,10,11,20,100`) and reports PPPoE results — a pre-cursor to the full scanner. |
+| [`quicksweep.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/quicksweep.ps1) 🔁 | Fast two/three-VLAN dial sweep for quick spot-checks. |
+| [`bgsweep.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/bgsweep.ps1) 🔁 | Background sweep: sets a VLAN, dials, captures, and analyzes — an automation harness. |
+| [`run_827.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/run_827.ps1) 🔁 | Sets the vNIC to VLAN 827, dials, captures on MonTrunk, and reports PPPoE codes. |
+| [`run_311.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/run_311.ps1) 🔁 | Same harness targeting VLAN 311 (candidate VLAN test). |
+| [`run_312.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/run_312.ps1) 🔁 | Same harness targeting VLAN 312 (candidate VLAN test). |
+| [`run_unt.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/run_unt.ps1) 🔁 | Same harness in the **untagged** case (PC untagged, ONT tags). |
+| [`run827.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/run827.ps1) 🔁 | Minimal one-liner wrapper that invokes the VLAN-827 run. |
 
 ### 9.3 · Dial + capture (PPPoE PADI generation)
 
@@ -474,120 +474,120 @@ wide the capture window is.
 
 | Tool | What it does |
 |------|--------------|
-| [`cap_dial.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/cap_dial.ps1) 🔁 | Baseline: start capture → one dial attempt → stop → keep pcap for analysis. |
-| [`cap2.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/cap2.ps1) 🔁 | Capture + single dial, filtering the rasdial output for error/success codes. |
-| [`cap2way.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/cap2way.ps1) 🔁 | Two-way capture variant that reads creds and reports the dial line + PPPoE frames. |
-| [`cap3.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/cap3.ps1) 🔁 | Capture + dial specifically on VLAN 827. |
-| [`cap827.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/cap827.ps1) 🔁 | Captures on the **physical Realtek** (below the vSwitch) to see the tag the vSwitch applies. |
-| [`captest.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/captest.ps1) 🧪 | Sanity test of `dumpcap` itself, routing stderr to a file to debug capture start-up. |
-| [`dial827.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/dial827.ps1) 🔁 | Just dials over the VLAN-827 vSwitch and prints the rasdial status (no capture). |
-| [`dbg_dial.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/dbg_dial.ps1) 🔁 | Parametrised (`-Vlan`) debug dial: enables MonTrunk, sets VLAN, captures 16 s, dials, then dumps all PPPoED frames + distinct PADI source MACs. |
-| [`mondial.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/mondial.ps1) 🔁 | Finds the MonTrunk NPF device, captures, and dials — monitor-port dial harness. |
-| [`megadial.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/megadial.ps1) 🔁 | **Hammer dial**: 45 s capture, dials 6× to guarantee multiple PADI bursts, then summarises `our_PADI / PADO / inbound_real_PPPoED` (filtering out our own + MonTrunk MAC). |
-| [`proof_padi.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/proof_padi.ps1) ⭐ | Dials 3× inside a 22 s window and proves our tagged `PADI (0x09, vlan 827)` frames actually appear on the wire, then reports `PADO` count and restores untagged. |
-| [`final_probe.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/final_probe.ps1) 🔁 | Late-stage combined set-VLAN → capture → dial → analyze probe. |
-| [`passive_listen.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/passive_listen.ps1) 🧪 | Passive listen only: main vNIC untagged, just observe what the network/ONT emits unsolicited. |
-| [`physcap_test.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/physcap_test.ps1) 🧪 | Disables MonTrunk so RAS is forced onto the tagged path, then captures — a control for "is MonTrunk interfering?". |
-| [`scenarioB.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/scenarioB.ps1) 🧪 | **Scenario B** (PC untagged, ONT tags): dials untagged and compares what the PC sends (`vEthernet-827`) vs what appears on the trunk — tests whether the ONT itself should add the tag. |
-| [`scenarioB2.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/scenarioB2.ps1) 🧪 | Scenario B refinement: 22 s capture, dials **twice** to generate multiple PADI bursts, then lists all PPPoE frames + distinct VLAN ids seen. |
+| [`cap_dial.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/cap_dial.ps1) 🔁 | Baseline: start capture → one dial attempt → stop → keep pcap for analysis. |
+| [`cap2.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/cap2.ps1) 🔁 | Capture + single dial, filtering the rasdial output for error/success codes. |
+| [`cap2way.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/cap2way.ps1) 🔁 | Two-way capture variant that reads creds and reports the dial line + PPPoE frames. |
+| [`cap3.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/cap3.ps1) 🔁 | Capture + dial specifically on VLAN 827. |
+| [`cap827.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/cap827.ps1) 🔁 | Captures on the **physical Realtek** (below the vSwitch) to see the tag the vSwitch applies. |
+| [`captest.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/captest.ps1) 🧪 | Sanity test of `dumpcap` itself, routing stderr to a file to debug capture start-up. |
+| [`dial827.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/dial827.ps1) 🔁 | Just dials over the VLAN-827 vSwitch and prints the rasdial status (no capture). |
+| [`dbg_dial.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/dbg_dial.ps1) 🔁 | Parametrised (`-Vlan`) debug dial: enables MonTrunk, sets VLAN, captures 16 s, dials, then dumps all PPPoED frames + distinct PADI source MACs. |
+| [`mondial.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/mondial.ps1) 🔁 | Finds the MonTrunk NPF device, captures, and dials — monitor-port dial harness. |
+| [`megadial.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/megadial.ps1) 🔁 | **Hammer dial**: 45 s capture, dials 6× to guarantee multiple PADI bursts, then summarises `our_PADI / PADO / inbound_real_PPPoED` (filtering out our own + MonTrunk MAC). |
+| [`proof_padi.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/proof_padi.ps1) ⭐ | Dials 3× inside a 22 s window and proves our tagged `PADI (0x09, vlan 827)` frames actually appear on the wire, then reports `PADO` count and restores untagged. |
+| [`final_probe.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/final_probe.ps1) 🔁 | Late-stage combined set-VLAN → capture → dial → analyze probe. |
+| [`passive_listen.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/passive_listen.ps1) 🧪 | Passive listen only: main vNIC untagged, just observe what the network/ONT emits unsolicited. |
+| [`physcap_test.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/physcap_test.ps1) 🧪 | Disables MonTrunk so RAS is forced onto the tagged path, then captures — a control for "is MonTrunk interfering?". |
+| [`scenarioB.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/scenarioB.ps1) 🧪 | **Scenario B** (PC untagged, ONT tags): dials untagged and compares what the PC sends (`vEthernet-827`) vs what appears on the trunk — tests whether the ONT itself should add the tag. |
+| [`scenarioB2.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/scenarioB2.ps1) 🧪 | Scenario B refinement: 22 s capture, dials **twice** to generate multiple PADI bursts, then lists all PPPoE frames + distinct VLAN ids seen. |
 
 ### 9.4 · Capture analyzers (tshark)
 
 | Tool | What it does |
 |------|--------------|
-| [`analyze.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/analyze.ps1) 🔁 | Minimal: total packet count in a pcap. |
-| [`analyze2.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/analyze2.ps1) 🔁 | Details PPPoE-Discovery frames and decodes the code byte (`0x09/0x07/0x19/0x65`). |
-| [`analyze3.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/analyze3.ps1) 🔁 | Adds a protocol-hierarchy view plus PPPoE VLAN + code listing. |
-| [`analyze_ms.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/analyze_ms.ps1) 🔁 | Per-file tallies of tagged PADI, any PADI, PADO, and inbound PPPoED (note: pre-fix field names). |
-| [`analyze_sweep.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/analyze_sweep.ps1) 🔁 | Batch analyzer that walks each sweep pcap and dumps raw PPPoED frame data. |
-| [`scanner_selfcheck.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/scanner_selfcheck.ps1) 🔁 | Early self-check of the scanner/analyzer chain (superseded by `deep_frame_probe` + `positive_control`). |
-| [`b2dump.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/b2dump.ps1) 🧪 | Dumps every frame in a small capture with type/proto/src/dst/vlan. |
-| [`diag2.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/diag2.ps1) 🧪 | Lists all frames with eth.type + src/dst + protocol (quick triage). |
-| [`montags.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/montags.ps1) 🧪 | Lists all frames by direction/vlan/ethertype and isolates frames **not** sourced from our MAC (i.e. genuinely inbound). |
-| [`inspect_inbound.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/inspect_inbound.ps1) 🧪 | Focuses on inbound PPPoED frames (not our MAC) in a capture. |
-| [`ipv6_detail.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/ipv6_detail.ps1) 🧪 | Inspects IPv6 source + ICMPv6 types (rules out IPv6 RA noise being mistaken for a reply). |
-| [`framedump.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/framedump.ps1) 🧪 | Dumps the modem web-UI `frame.asp` menu items (targets/links) — web-UI mapping helper. |
-| [`diag1.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/diag1.ps1) 🧪 | Starts a background capture for ad-hoc diagnosis. |
+| [`analyze.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/analyze.ps1) 🔁 | Minimal: total packet count in a pcap. |
+| [`analyze2.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/analyze2.ps1) 🔁 | Details PPPoE-Discovery frames and decodes the code byte (`0x09/0x07/0x19/0x65`). |
+| [`analyze3.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/analyze3.ps1) 🔁 | Adds a protocol-hierarchy view plus PPPoE VLAN + code listing. |
+| [`analyze_ms.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/analyze_ms.ps1) 🔁 | Per-file tallies of tagged PADI, any PADI, PADO, and inbound PPPoED (note: pre-fix field names). |
+| [`analyze_sweep.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/analyze_sweep.ps1) 🔁 | Batch analyzer that walks each sweep pcap and dumps raw PPPoED frame data. |
+| [`scanner_selfcheck.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/scanner_selfcheck.ps1) 🔁 | Early self-check of the scanner/analyzer chain (superseded by `deep_frame_probe` + `positive_control`). |
+| [`b2dump.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/b2dump.ps1) 🧪 | Dumps every frame in a small capture with type/proto/src/dst/vlan. |
+| [`diag2.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/diag2.ps1) 🧪 | Lists all frames with eth.type + src/dst + protocol (quick triage). |
+| [`montags.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/montags.ps1) 🧪 | Lists all frames by direction/vlan/ethertype and isolates frames **not** sourced from our MAC (i.e. genuinely inbound). |
+| [`inspect_inbound.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/inspect_inbound.ps1) 🧪 | Focuses on inbound PPPoED frames (not our MAC) in a capture. |
+| [`ipv6_detail.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/ipv6_detail.ps1) 🧪 | Inspects IPv6 source + ICMPv6 types (rules out IPv6 RA noise being mistaken for a reply). |
+| [`framedump.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/framedump.ps1) 🧪 | Dumps the modem web-UI `frame.asp` menu items (targets/links) — web-UI mapping helper. |
+| [`diag1.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/diag1.ps1) 🧪 | Starts a background capture for ad-hoc diagnosis. |
 
 ### 9.5 · Telnet engineering-CLI access
 
 | Tool | What it does |
 |------|--------------|
-| ⭐ [`telnet_login2.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/telnet_login2.ps1) | Raw-TCP telnet login with IAC negotiation + credential fallback list; enumerates the CLI (`?`) and probes `su`. **Read-only.** |
-| ⭐ [`telnet_run.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/telnet_run.ps1) | Generic command runner: login → `su` (`SU_WAP>`) → run commands from a `-CmdFile` → print output. Creds read from an external file. |
-| [`telnet_probe.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/telnet_probe.ps1) 🔁 | First telnet probe (raw socket, no `telnet.exe`); logs in and issues only safe read/help commands to learn the CLI. Superseded by `telnet_login2` + `telnet_run`. |
+| ⭐ [`telnet_login2.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/telnet_login2.ps1) | Raw-TCP telnet login with IAC negotiation + credential fallback list; enumerates the CLI (`?`) and probes `su`. **Read-only.** |
+| ⭐ [`telnet_run.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/telnet_run.ps1) | Generic command runner: login → `su` (`SU_WAP>`) → run commands from a `-CmdFile` → print output. Creds read from an external file. |
+| [`telnet_probe.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/telnet_probe.ps1) 🔁 | First telnet probe (raw socket, no `telnet.exe`); logs in and issues only safe read/help commands to learn the CLI. Superseded by `telnet_login2` + `telnet_run`. |
 
 ### 9.6 · Modem web-UI probing (read-only HTTP)
 
 All of these authenticate to the HG8310M web UI (`GetRandCount.asp` token → base64
 password → `POST /login.cgi`, using the working web-admin account) and then **GET**
 status pages. They are **read-only**; the shared login pattern lives in
-[`hwlib.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/hwlib.ps1).
+[`hwlib.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/hwlib.ps1).
 
 | Tool | What it does |
 |------|--------------|
-| [`hwlib.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/hwlib.ps1) ⭐ | **Shared library**: `HW-Connect` (login, session in `$global:HWS`) + `HW-Get` (authenticated GET). Dot-sourced by the probes below. |
-| [`modem_login_test.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/modem_login_test.ps1) | Verifies the web-UI login flow works and reports the result. |
-| [`modem_inline.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/modem_inline.ps1) | Self-contained inline login (documents the exact token/base64/cookie/POST sequence). |
-| [`modemping.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/modemping.ps1) | Times ICMP ping + raw HTTP GET latency to the modem. |
-| [`modemretry.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/modemretry.ps1) | Waits for the web server to recover from locked sessions, then retries TCP 80 + a fresh GET. |
-| [`modemstat.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/modemstat.ps1) | Logs in and pulls general modem status pages. |
-| [`probe_modem.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/probe_modem.ps1) | Tests which device/optic/eth info pages actually return content (page discovery). |
-| [`d2.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/d2.ps1) 🧪 | Scrapes `index.asp` for frames/iframes and all `.asp/.html/.cgi` links (site-map). |
-| [`d3.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/d3.ps1) 🧪 | Login + page-fetch iteration variant. |
-| [`d4.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/d4.ps1) 🧪 | Login + targeted page-fetch variant. |
-| [`discover.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/discover.ps1) 🧪 | Extracts the frame/menu structure from `index.asp`. |
-| [`menuscan.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/menuscan.ps1) 🧪 | Enumerates the web-UI menu tree after login. |
-| [`framefull.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/framefull.ps1) 🧪 | Lists **all** `.asp` paths referenced anywhere in `frame.asp`. |
-| [`wanpages.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/wanpages.ps1) 🧪 | Fetches candidate WAN/PPPoE config pages. |
-| [`wancheck.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/wancheck.ps1) 🧪 | Checks the WAN configuration page(s) for existing PPPoE/bridge setup. |
-| [`wan_deep_check.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/wan_deep_check.ps1) 🧪 | Deeper WAN-layer inspection via the web UI. |
-| [`wan_urls_probe.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/wan_urls_probe.ps1) ⭐ | Probes ~24 standard Huawei WAN/PPPoE/VLAN config-page paths across firmware variants and reports which actually **EXIST** (HTTP 200 + non-trivial length). Confirms this pure-bridge unit exposes no WAN service page. |
-| [`read_reset_page.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/read_reset_page.ps1) 🧪 | Reads `reset.asp` to enumerate reboot/restore-default forms & CGI actions (read-only; nothing triggered). |
-| [`gpon_auth_probe.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/gpon_auth_probe.ps1) ⭐ | **Read-only** probe for a GPON auth-config page (SN / PLOAM / LOID / equipment-id). Result: no such page in this web UI; `get.cgi` returns a stub. |
-| [`modem_config_backup.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/modem_config_backup.ps1) ⭐ | **Full config backup** downloader: logs in and pulls the encrypted `hw_ctree.xml` (tries several backup endpoints), saving a timestamped copy. Read-only — intended to back up *before* any future change. |
+| [`hwlib.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/hwlib.ps1) ⭐ | **Shared library**: `HW-Connect` (login, session in `$global:HWS`) + `HW-Get` (authenticated GET). Dot-sourced by the probes below. |
+| [`modem_login_test.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/modem_login_test.ps1) | Verifies the web-UI login flow works and reports the result. |
+| [`modem_inline.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/modem_inline.ps1) | Self-contained inline login (documents the exact token/base64/cookie/POST sequence). |
+| [`modemping.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/modemping.ps1) | Times ICMP ping + raw HTTP GET latency to the modem. |
+| [`modemretry.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/modemretry.ps1) | Waits for the web server to recover from locked sessions, then retries TCP 80 + a fresh GET. |
+| [`modemstat.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/modemstat.ps1) | Logs in and pulls general modem status pages. |
+| [`probe_modem.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/probe_modem.ps1) | Tests which device/optic/eth info pages actually return content (page discovery). |
+| [`d2.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/d2.ps1) 🧪 | Scrapes `index.asp` for frames/iframes and all `.asp/.html/.cgi` links (site-map). |
+| [`d3.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/d3.ps1) 🧪 | Login + page-fetch iteration variant. |
+| [`d4.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/d4.ps1) 🧪 | Login + targeted page-fetch variant. |
+| [`discover.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/discover.ps1) 🧪 | Extracts the frame/menu structure from `index.asp`. |
+| [`menuscan.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/menuscan.ps1) 🧪 | Enumerates the web-UI menu tree after login. |
+| [`framefull.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/framefull.ps1) 🧪 | Lists **all** `.asp` paths referenced anywhere in `frame.asp`. |
+| [`wanpages.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/wanpages.ps1) 🧪 | Fetches candidate WAN/PPPoE config pages. |
+| [`wancheck.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/wancheck.ps1) 🧪 | Checks the WAN configuration page(s) for existing PPPoE/bridge setup. |
+| [`wan_deep_check.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/wan_deep_check.ps1) 🧪 | Deeper WAN-layer inspection via the web UI. |
+| [`wan_urls_probe.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/wan_urls_probe.ps1) ⭐ | Probes ~24 standard Huawei WAN/PPPoE/VLAN config-page paths across firmware variants and reports which actually **EXIST** (HTTP 200 + non-trivial length). Confirms this pure-bridge unit exposes no WAN service page. |
+| [`read_reset_page.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/read_reset_page.ps1) 🧪 | Reads `reset.asp` to enumerate reboot/restore-default forms & CGI actions (read-only; nothing triggered). |
+| [`gpon_auth_probe.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/gpon_auth_probe.ps1) ⭐ | **Read-only** probe for a GPON auth-config page (SN / PLOAM / LOID / equipment-id). Result: no such page in this web UI; `get.cgi` returns a stub. |
+| [`modem_config_backup.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/modem_config_backup.ps1) ⭐ | **Full config backup** downloader: logs in and pulls the encrypted `hw_ctree.xml` (tries several backup endpoints), saving a timestamped copy. Read-only — intended to back up *before* any future change. |
 
 ### 9.7 · Optical / SN / device-info readers
 
 | Tool | What it does |
 |------|--------------|
-| [`read_sn_optic.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/read_sn_optic.ps1) ⭐ | Reads device info (SN / model / versions) from `deviceinfo.asp` and optical info (Tx/Rx power, temperature, bias) from `opticinfo.asp`. |
-| [`optic.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/optic.ps1) 🔁 | Pulls the optic-info page and prints Tx/Rx power. |
-| [`optic2.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/optic2.ps1) 🔁 | Optic reader variant (works around routing to reach the modem directly). |
-| [`opticfind.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/opticfind.ps1) 🔁 | Locates the correct optic-info page across firmware layouts. |
-| [`optread.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/optread.ps1) 🔁 | Reads and parses optical power values. |
-| [`optfinal.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/optfinal.ps1) 🔁 | Final consolidated optic reader. |
-| [`fulloptic.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/fulloptic.ps1) 🔁 | Full optical dump plus all `index.asp` hrefs/InitValue pages. |
-| [`deepoptic.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/deepoptic.ps1) 🔁 | Robust optic reader with login retries. |
-| [`sninfo.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/sninfo.ps1) 🔁 | Extracts SN / serial / equipment-id tokens from device-info pages. |
-| [`ponstate.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/ponstate.ps1) ⭐ | Reads PON/registration state indicators from the web UI. |
-| [`linkstate.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/linkstate.ps1) 🔁 | Reads optical **LinkStatus / LinkTime** from the web UI. |
-| [`dump.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/dump.ps1) 🧪 | Logs in and grabs the optic-info page in one shot (quick dump). |
-| [`extract_vals.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/extract_vals.ps1) 🧪 | Extracts interesting JS variable assignments (values) from web pages. |
-| [`media_check.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/media_check.ps1) 🧪 | Polls the `PPPoE-VLAN827` vNIC media/connection state over time after setting VLAN 827. |
+| [`read_sn_optic.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/read_sn_optic.ps1) ⭐ | Reads device info (SN / model / versions) from `deviceinfo.asp` and optical info (Tx/Rx power, temperature, bias) from `opticinfo.asp`. |
+| [`optic.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/optic.ps1) 🔁 | Pulls the optic-info page and prints Tx/Rx power. |
+| [`optic2.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/optic2.ps1) 🔁 | Optic reader variant (works around routing to reach the modem directly). |
+| [`opticfind.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/opticfind.ps1) 🔁 | Locates the correct optic-info page across firmware layouts. |
+| [`optread.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/optread.ps1) 🔁 | Reads and parses optical power values. |
+| [`optfinal.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/optfinal.ps1) 🔁 | Final consolidated optic reader. |
+| [`fulloptic.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/fulloptic.ps1) 🔁 | Full optical dump plus all `index.asp` hrefs/InitValue pages. |
+| [`deepoptic.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/deepoptic.ps1) 🔁 | Robust optic reader with login retries. |
+| [`sninfo.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/sninfo.ps1) 🔁 | Extracts SN / serial / equipment-id tokens from device-info pages. |
+| [`ponstate.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/ponstate.ps1) ⭐ | Reads PON/registration state indicators from the web UI. |
+| [`linkstate.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/linkstate.ps1) 🔁 | Reads optical **LinkStatus / LinkTime** from the web UI. |
+| [`dump.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/dump.ps1) 🧪 | Logs in and grabs the optic-info page in one shot (quick dump). |
+| [`extract_vals.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/extract_vals.ps1) 🧪 | Extracts interesting JS variable assignments (values) from web pages. |
+| [`media_check.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/media_check.ps1) 🧪 | Polls the `PPPoE-VLAN827` vNIC media/connection state over time after setting VLAN 827. |
 
 ### 9.8 · Host state, routing & restore
 
 | Tool | What it does |
 |------|--------------|
-| [`backup.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/backup.ps1) ⭐ | Saves the current network state (adapters, vSwitch, advanced props, `RegVlanid`) so every change is revertible. |
-| [`state.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/state.ps1) | Quick state: which iface holds `192.168.100.2`, plus a modem ping. |
-| [`state_now.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/state_now.ps1) | Snapshot of vSwitch, ManagementOS vNIC VLAN mode, and all net adapters. |
-| [`verify_state.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/verify_state.ps1) ⭐ | Verifies the management path (Wi-Fi/Tailscale up) + vSwitch/vNIC VLAN state — the pre/post-change safety check. |
-| [`verify2.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/verify2.ps1) | Confirms SSH/host alive + management adapters up. |
-| [`chk.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/chk.ps1) | Confirms tagging works: physical NIC IP gone, VLAN-827 vNIC present, untagged modem unreachable from tagged vNIC. |
-| [`routes.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/routes.ps1) | Lists all non-loopback IPv4 interfaces and the route to `192.168.100.1`. |
-| [`fixroute.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/fixroute.ps1) | Adds a low-metric on-link route for the modem subnet via the VLAN-827 vNIC. |
-| [`xray.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/xray.ps1) | Inspects the `xray_tun` adapter routes/metrics (a co-existing tunnel on the host). |
-| [`do_reboot.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/do_reboot.ps1) ⚠️ | Ensures untagged (panel reachable after boot) then reboots the modem via the web UI. *The only state-changing modem action; used deliberately, with the management path preserved.* |
-| ⭐ [`finalize.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/finalize.ps1) | Restore-to-stable + writes the "go-live" script (see §9.0). |
+| [`backup.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/backup.ps1) ⭐ | Saves the current network state (adapters, vSwitch, advanced props, `RegVlanid`) so every change is revertible. |
+| [`state.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/state.ps1) | Quick state: which iface holds `192.168.100.2`, plus a modem ping. |
+| [`state_now.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/state_now.ps1) | Snapshot of vSwitch, ManagementOS vNIC VLAN mode, and all net adapters. |
+| [`verify_state.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/verify_state.ps1) ⭐ | Verifies the management path (Wi-Fi/Tailscale up) + vSwitch/vNIC VLAN state — the pre/post-change safety check. |
+| [`verify2.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/verify2.ps1) | Confirms SSH/host alive + management adapters up. |
+| [`chk.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/chk.ps1) | Confirms tagging works: physical NIC IP gone, VLAN-827 vNIC present, untagged modem unreachable from tagged vNIC. |
+| [`routes.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/routes.ps1) | Lists all non-loopback IPv4 interfaces and the route to `192.168.100.1`. |
+| [`fixroute.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/fixroute.ps1) | Adds a low-metric on-link route for the modem subnet via the VLAN-827 vNIC. |
+| [`xray.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/xray.ps1) | Inspects the `xray_tun` adapter routes/metrics (a co-existing tunnel on the host). |
+| [`do_reboot.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/do_reboot.ps1) ⚠️ | Ensures untagged (panel reachable after boot) then reboots the modem via the web UI. *The only state-changing modem action; used deliberately, with the management path preserved.* |
+| ⭐ [`finalize.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/finalize.ps1) | Restore-to-stable + writes the "go-live" script (see §9.0). |
 
 ### 9.9 · Raw-frame injection primitives (C# / wpcap)
 
 | Tool | What it does |
 |------|--------------|
-| [`poc_send.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/poc_send.ps1) ⭐ | Proof-of-concept C# P/Invoke to `wpcap.dll` (`pcap_open_live` / `pcap_sendpacket` / `pcap_close`) that sends **one** raw 802.1Q-tagged PADI frame — the injection primitive the scanner is built on. |
-| [`poc_verify.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/poc_verify.ps1) ⭐ | Sends a frame **and** verifies it was captured — proves the inject+sniff loop on `MonTrunk` works end-to-end. |
+| [`poc_send.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/poc_send.ps1) ⭐ | Proof-of-concept C# P/Invoke to `wpcap.dll` (`pcap_open_live` / `pcap_sendpacket` / `pcap_close`) that sends **one** raw 802.1Q-tagged PADI frame — the injection primitive the scanner is built on. |
+| [`poc_verify.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/poc_verify.ps1) ⭐ | Sends a frame **and** verifies it was captured — proves the inject+sniff loop on `MonTrunk` works end-to-end. |
 
 ### 9.10 · Shell helpers (run over the reverse-SSH tunnel)
 
@@ -597,25 +597,25 @@ or print them.
 
 | Tool | What it does |
 |------|--------------|
-| [`win.sh`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/win.sh) ⭐ | Runs a single command on the Windows host over the reverse-SSH tunnel (`sshpass` + port 2222). |
-| [`ps.sh`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/ps.sh) ⭐ | Executes a PowerShell script from **stdin** on Windows, base64-encoding it (UTF-16LE `-EncodedCommand`) to avoid escaping issues. |
-| [`runfile.sh`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/runfile.sh) ⭐ | **scp**'s a local `.ps1` to the Windows host and executes it — the reliable path for long scripts (used for the scanner/analyzer). |
-| [`putcreds.sh`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/putcreds.sh) | Writes the PPPoE credential drop-file on Windows via stdin (never on the command line). |
+| [`win.sh`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/win.sh) ⭐ | Runs a single command on the Windows host over the reverse-SSH tunnel (`sshpass` + port 2222). |
+| [`ps.sh`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/ps.sh) ⭐ | Executes a PowerShell script from **stdin** on Windows, base64-encoding it (UTF-16LE `-EncodedCommand`) to avoid escaping issues. |
+| [`runfile.sh`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/runfile.sh) ⭐ | **scp**'s a local `.ps1` to the Windows host and executes it — the reliable path for long scripts (used for the scanner/analyzer). |
+| [`putcreds.sh`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/putcreds.sh) | Writes the PPPoE credential drop-file on Windows via stdin (never on the command line). |
 
 ---
 
 ## 10 · Telnet Command Lists
 
-Read-only command lists fed to [`telnet_run.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/telnet_run.ps1)
+Read-only command lists fed to [`telnet_run.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/telnet_run.ps1)
 (`-CmdFile`). They target the HG8310M engineer shell (`SU_WAP>`).
 
 | List | Purpose / key commands |
 |------|------------------------|
-| [`tcmds_read.txt`](https://github.com/0xRadikal/Fix-Vlan/blob/main/telnet-cmds/tcmds_read.txt) | **Core read-outs**: `display version` / `inner version` / `sysinfo` / `sn` / `optic` / `onu info` / `access mode` / `optmode`, `get rogue status`, `display pppoe_em result`, `omcicmd alarm show`, `display pon statistics`, `display wan layer all`, `display startup info`. |
-| [`tcmds_omci.txt`](https://github.com/0xRadikal/Fix-Vlan/blob/main/telnet-cmds/tcmds_omci.txt) | Minimal OMCI MIB dump: `omcicmd mib show`. |
-| [`tcmds_omci2.txt`](https://github.com/0xRadikal/Fix-Vlan/blob/main/telnet-cmds/tcmds_omci2.txt) | Deeper OMCI MIB (`mib show 0/256/266/268/281`), `show flow/qos`, `pm show`, `display oam l2shell ethvlan`, `display flow`. |
-| [`tcmds_flow.txt`](https://github.com/0xRadikal/Fix-Vlan/blob/main/telnet-cmds/tcmds_flow.txt) | Flow / port / MAC counters: `omcicmd show flow 0`, `display port statistics`, `display macaddress`, `display lanmac/wanmac/productmac`, `display onu info`, `display pon statistics`. |
-| [`tcmds_gem.txt`](https://github.com/0xRadikal/Fix-Vlan/blob/main/telnet-cmds/tcmds_gem.txt) | **GEM / T-CONT decisive probes**: `omcicmd show flow/qos all`, `get poncnt upgemport`, `display poncnt gemport upstatistic`, `display poncnt up/dnstatistic`, `display wan layer all`, `display access mode`. *This is where `ERROR 0xfc000105` (no upstream data GEM) came from.* |
+| [`tcmds_read.txt`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/telnet-cmds/tcmds_read.txt) | **Core read-outs**: `display version` / `inner version` / `sysinfo` / `sn` / `optic` / `onu info` / `access mode` / `optmode`, `get rogue status`, `display pppoe_em result`, `omcicmd alarm show`, `display pon statistics`, `display wan layer all`, `display startup info`. |
+| [`tcmds_omci.txt`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/telnet-cmds/tcmds_omci.txt) | Minimal OMCI MIB dump: `omcicmd mib show`. |
+| [`tcmds_omci2.txt`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/telnet-cmds/tcmds_omci2.txt) | Deeper OMCI MIB (`mib show 0/256/266/268/281`), `show flow/qos`, `pm show`, `display oam l2shell ethvlan`, `display flow`. |
+| [`tcmds_flow.txt`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/telnet-cmds/tcmds_flow.txt) | Flow / port / MAC counters: `omcicmd show flow 0`, `display port statistics`, `display macaddress`, `display lanmac/wanmac/productmac`, `display onu info`, `display pon statistics`. |
+| [`tcmds_gem.txt`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/telnet-cmds/tcmds_gem.txt) | **GEM / T-CONT decisive probes**: `omcicmd show flow/qos all`, `get poncnt upgemport`, `display poncnt gemport upstatistic`, `display poncnt up/dnstatistic`, `display wan layer all`, `display access mode`. *This is where `ERROR 0xfc000105` (no upstream data GEM) came from.* |
 
 ---
 
@@ -646,7 +646,7 @@ verified absent from the working tree, the commit blobs, and the live remote:
 * Passwords come from environment variables (`FV_MODEM_PW`, `FV_TELNET_CREDS`) and a
   missing value raises an error — the scripts can no longer send a placeholder
   string as a password and mistake the failed login for an empty response.
-* [`.gitignore`](https://github.com/0xRadikal/Fix-Vlan/blob/main/.gitignore) excludes
+* [`.gitignore`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/.gitignore) excludes
   all `*.env`, credential drop-files (`pc.txt`, `mc*.txt`), tokens, and packet
   captures (`*.pcapng`) so they can never be committed.
 * The GitHub token used to push is **never** stored in git config or committed — it is
@@ -732,7 +732,7 @@ or a documented interface, and are recorded here rather than silently churned.
 ### 11.2 · Commit-time guard against re-leaking live values
 
 Removing the leaked values once is not enough — nothing stopped them coming
-back. [`.githooks/pre-commit`](https://github.com/0xRadikal/Fix-Vlan/blob/main/.githooks/pre-commit)
+back. [`.githooks/pre-commit`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/.githooks/pre-commit)
 scans **only the staged content** and refuses the commit if a live value
 reappears. Enable it once per clone:
 
@@ -774,10 +774,10 @@ table until `.githooks/` was exempted.
 | **Firmware** | Cannot fix this class of fault (service is OLT-pushed via OMCI). |
 
 ### Remaining / next steps
-- [ ] **ISP action:** provision the data-service GEM/T-CONT/VLAN/bridge for this ONU (see [§7](#7--what-the-isp-must-do) and the hand-off doc [`docs/ISP_HANDOFF.md`](https://github.com/0xRadikal/Fix-Vlan/blob/main/docs/ISP_HANDOFF.md)).
-- [ ] **Full config backup** of the modem *before* any future change (tool ready: [`modem_config_backup.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/modem_config_backup.ps1)).
+- [ ] **ISP action:** provision the data-service GEM/T-CONT/VLAN/bridge for this ONU (see [§7](#7--what-the-isp-must-do) and the hand-off doc [`docs/ISP_HANDOFF.md`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/docs/ISP_HANDOFF.md)).
+- [ ] **Full config backup** of the modem *before* any future change (tool ready: [`modem_config_backup.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/modem_config_backup.ps1)).
 - [ ] **Firmware upgrade** for stability — *with the honest caveat that it will not create the missing upstream service*.
-- [ ] **Go-live:** once the ISP provisions the service, run the script emitted by [`finalize.ps1`](https://github.com/0xRadikal/Fix-Vlan/blob/main/tools/finalize.ps1) to re-tag VLAN 827 and dial.
+- [ ] **Go-live:** once the ISP provisions the service, run the script emitted by [`finalize.ps1`](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/blob/main/tools/finalize.ps1) to re-tag VLAN 827 and dial.
 
 ---
 
@@ -915,7 +915,7 @@ See [§11 · Security & Privacy](#11--security--privacy) and [`SECURITY.md`](SEC
 | | |
 |---|---|
 | 🤝 **Contributing** | See [`CONTRIBUTING.md`](CONTRIBUTING.md). The rule is *claims must be provable, not plausible* — bring a packet capture or a CLI transcript. |
-| 🐛 **Report a bug / get help** | Use the [issue templates](https://github.com/0xRadikal/Fix-Vlan/issues/new/choose). **Redact all secrets first.** |
+| 🐛 **Report a bug / get help** | Use the [issue templates](https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics/issues/new/choose). **Redact all secrets first.** |
 | 🔒 **Security** | See [`SECURITY.md`](SECURITY.md). Please report vulnerabilities **privately**. |
 | 📜 **License** | [MIT](LICENSE) — free to use, modify and distribute. |
 | 🤗 **Code of Conduct** | [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) |
@@ -937,7 +937,7 @@ tshark, Wireshark, packet analysis, PowerShell networking, network diagnostics.
 
 *Built with a bottom-up, evidence-first methodology — no guessing, every claim backed by a captured frame or a device-CLI readout.*
 
-**[⬆ Back to top](#fix-vlan--pppoe-over-gpon-fiber-diagnostics-toolkit)**
+**[⬆ Back to top](#pppoe-vlan-gpon-diagnostics--fix-pppoe-error-651-on-gpon-fiber)**
 
 </div>
 

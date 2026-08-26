@@ -1,5 +1,5 @@
 ﻿# ==============================================================================
-#  fvconfig.ps1 — shared configuration + environment resolution for Fix-Vlan
+#  fvconfig.ps1 — shared configuration + environment resolution for the toolkit
 # ==============================================================================
 #  WHY THIS FILE EXISTS
 #  --------------------

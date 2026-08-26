@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-title: "Fix-Vlan: packet-level PPPoE / GPON fiber fault diagnosis toolkit"
+title: "PPPoE VLAN GPON Diagnostics: packet-level PPPoE / GPON fiber fault diagnosis toolkit"
 message: "If you use this toolkit or cite this investigation, please cite it as below."
 type: software
 authors:
@@ -7,8 +7,8 @@ authors:
     name-particle: ""
     family-names: Radikal
     given-names: "0x"
-repository-code: "https://github.com/0xRadikal/Fix-Vlan"
-url: "https://github.com/0xRadikal/Fix-Vlan"
+repository-code: "https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics"
+url: "https://github.com/0xRadikal/pppoe-vlan-gpon-diagnostics"
 abstract: >-
   A reproducible, bottom-up, packet-level diagnostic toolkit for PPPoE over
   GPON fiber connection failures (Windows dial-up error 651 / no PADO). It
