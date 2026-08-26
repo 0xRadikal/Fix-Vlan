@@ -1,0 +1,130 @@
+name: verify
+
+# Proves, on every push and pull request, that the toolkit still parses,
+# still verifies itself, and still contains no hard-coded live values.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  powershell-parse:
+    name: "PowerShell AST parse (all .ps1)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Parse every PowerShell file
+        shell: pwsh
+        run: |
+          $bad = 0
+          $total = 0
+          Get-ChildItem -Path . -Recurse -Filter *.ps1 | ForEach-Object {
+              $total++
+              $errors = $null
+              [System.Management.Automation.Language.Parser]::ParseFile(
+                  $_.FullName, [ref]$null, [ref]$errors) | Out-Null
+              if ($errors -and $errors.Count -gt 0) {
+                  $bad++
+                  Write-Host "::error file=$($_.FullName)::syntax error"
+              }
+          }
+          Write-Host "TOTAL FILES: $total  FILES_WITH_SYNTAX_ERRORS: $bad"
+          if ($bad -gt 0) { exit 1 }
+
+  selftest:
+    name: "Toolchain self-test (must be 22/22)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The GitHub-hosted Ubuntu images do NOT ship Wireshark, and fvselftest
+      # deliberately refuses to run without tshark (a self-test that silently
+      # skips its own instrument would defeat the purpose of the script). So
+      # install it and keep the job a genuine 22/22 gate.
+      #
+      # The debconf preseed is mandatory, not decorative: wireshark-common asks
+      # the boolean question 'wireshark-common/install-setuid' ("Should
+      # non-superusers be able to capture packets?"). Under a non-interactive
+      # frontend that would otherwise leave the package unconfigured. The
+      # answer is 'false' because CI reads a pcap from disk and never captures
+      # from a live interface, so dumpcap needs no elevated privileges.
+      - name: Install tshark (not present on GitHub runners)
+        run: |
+          set -euo pipefail
+          echo 'wireshark-common wireshark-common/install-setuid boolean false' \
+            | sudo debconf-set-selections
+          sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tshark
+          tshark -v | head -n 1
+
+      - name: Run fvselftest
+        shell: pwsh
+        run: ./tools/fvselftest.ps1
+
+  shell-syntax:
+    name: "Shell syntax + leak-guard sanity"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: bash -n on all shell entrypoints
+        run: |
+          set -e
+          bash -n .githooks/pre-commit
+          for f in tools/*.sh; do
+            [ -e "$f" ] || continue
+            bash -n "$f"
+          done
+          echo "all shell files parse"
+
+      - name: Leak guard must reject a planted secret
+        run: |
+          set -e
+          git config user.email "ci@example.invalid"
+          git config user.name  "ci"
+          git config core.hooksPath .githooks
+
+          # Plant a file containing a hard-coded modem IP.
+          # The literal is assembled at runtime from octets so that this
+          # workflow file itself stays clean and the leak guard can police
+          # .github/ too. Do NOT inline the address here.
+          probe_ip="192.168.$((50 + 50)).1"
+          printf 'Invoke-WebRequest http://%s/login\n' "$probe_ip" > tools/_ci_leak_probe.ps1
+          git add tools/_ci_leak_probe.ps1
+
+          if git commit -m "ci: this commit MUST be blocked" >/dev/null 2>&1; then
+            echo "::error::leak guard FAILED to block a hard-coded modem IP"
+            exit 1
+          fi
+          echo "leak guard correctly blocked the planted secret"
+
+          git reset -q HEAD tools/_ci_leak_probe.ps1
+          rm -f tools/_ci_leak_probe.ps1
+
+  analyzer:
+    name: "PSScriptAnalyzer (informational)"
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install PSScriptAnalyzer
+        shell: pwsh
+        run: Install-Module PSScriptAnalyzer -Force -Scope CurrentUser -SkipPublisherCheck
+
+      - name: Analyze
+        shell: pwsh
+        run: |
+          $r = Invoke-ScriptAnalyzer -Path ./tools -Recurse
+          $r | Group-Object RuleName |
+              Sort-Object Count -Descending |
+              Select-Object Count, Name |
+              Format-Table -AutoSize | Out-String | Write-Host
+          Write-Host "TOTAL FINDINGS: $($r.Count)"
+          Write-Host "NOTE: findings are intentional and documented in README section 11.1."
+          Write-Host "NOTE: Linux PSScriptAnalyzer cannot see Windows-only aliases, so it undercounts."

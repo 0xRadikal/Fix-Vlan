@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+title: "Fix-Vlan: packet-level PPPoE / GPON fiber fault diagnosis toolkit"
+message: "If you use this toolkit or cite this investigation, please cite it as below."
+type: software
+authors:
+  - alias: 0xRadikal
+    name-particle: ""
+    family-names: Radikal
+    given-names: "0x"
+repository-code: "https://github.com/0xRadikal/Fix-Vlan"
+url: "https://github.com/0xRadikal/Fix-Vlan"
+abstract: >-
+  A reproducible, bottom-up, packet-level diagnostic toolkit for PPPoE over
+  GPON fiber connection failures (Windows dial-up error 651 / no PADO). It
+  contains 116 PowerShell tools for 802.1Q VLAN sweeping (VLAN 1-4094), raw
+  PPPoE Discovery frame construction and analysis, Npcap adapter resolution,
+  and Huawei ONT optical / PON state reading over HTTP and the telnet
+  engineering CLI. The included case study proves, with packet and device-CLI
+  evidence, that an OLT had registered the ONU (PLOAM state O5, ONU-ID 43) but
+  never provisioned a data-service GEM port, T-CONT, service VLAN or bridge via
+  OMCI - an ISP-side provisioning gap rather than a customer-premises fault.
+keywords:
+  - pppoe
+  - gpon
+  - vlan
+  - onu
+  - olt
+  - omci
+  - powershell
+  - network-troubleshooting
+  - packet-analysis
+  - fiber
+license: MIT

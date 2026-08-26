@@ -1,13 +1,14 @@
+. "$PSScriptRoot\fvconfig.ps1"
 $ErrorActionPreference='SilentlyContinue'
-$dc="C:\Program Files\Wireshark\dumpcap.exe"
-$ts="C:\Program Files\Wireshark\tshark.exe"
-$mymac='<REDACTED_MAC>'
-$montrunkmac='00:15:5d:96:e3:00'
+$dc=(Get-FvDumpcap)
+$ts=(Get-FvTshark)
+$mymac = Get-FvSrcMac
+$montrunkmac=(Get-FvMonTrunkMac)
 
 # ensure MonTrunk enabled + trunk, main vNIC untagged (so we passively observe)
 Enable-NetAdapter -Name 'vEthernet (MonTrunk)' -Confirm:$false | Out-Null
 Start-Sleep 2
-$gm=(Get-NetAdapter -IncludeHidden | Where {$_.Name -eq 'vEthernet (MonTrunk)'}).InterfaceGuid
+$gm=(Get-NetAdapter -IncludeHidden | Where-Object {$_.Name -eq 'vEthernet (MonTrunk)'}).InterfaceGuid
 $ifm="\Device\NPF_$gm"
 $pm="C:\Windows\Temp\passive.pcapng"
 Remove-Item $pm -ErrorAction SilentlyContinue

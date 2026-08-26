@@ -1,0 +1,63 @@
+name: "🔍 Diagnostic help — my PPPoE / GPON line is down"
+description: "PPPoE error 651, no PADO, or a GPON line that will not authenticate"
+title: "[help] "
+labels: ["question", "diagnostics"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Read this first — it may already answer your question
+
+        This repository documents a fully diagnosed case of **PPPoE error 651
+        over GPON** where the root cause was an **OLT-side provisioning gap**.
+
+        * [Root cause analysis (§6)](https://github.com/0xRadikal/Fix-Vlan/blob/main/README.md#6--root-cause-verified-not-guessed)
+        * [What the ISP must do (§7)](https://github.com/0xRadikal/Fix-Vlan/blob/main/README.md#7--what-the-isp-must-do)
+        * [Ready-to-send ISP hand-off letter](https://github.com/0xRadikal/Fix-Vlan/blob/main/docs/ISP_HANDOFF.md)
+
+        ⚠️ **Redact** all credentials, serials, MACs and public IPs below.
+
+  - type: input
+    id: symptom
+    attributes:
+      label: Symptom
+      placeholder: "Windows error 651, no PADO on any VLAN, for ~8 months"
+    validations:
+      required: true
+
+  - type: input
+    id: optical
+    attributes:
+      label: "Optical / PON state"
+      description: "The ONU PLOAM state (O1-O5) and the Rx/Tx optical power, if you have them."
+      placeholder: "O5, Rx -19.8 dBm, Tx 2.1 dBm"
+
+  - type: dropdown
+    id: pado
+    attributes:
+      label: "Did you receive any PADO?"
+      options:
+        - "No PADO on any VLAN (swept 1-4094)"
+        - "No PADO, untagged only — have not swept VLANs yet"
+        - "PADO received, but no PADS"
+        - "Not sure / have not captured packets yet"
+    validations:
+      required: true
+
+  - type: textarea
+    id: sweep
+    attributes:
+      label: "VLAN sweep result"
+      description: "Output of the sweep and the analyzer (redacted)."
+      render: text
+
+  - type: textarea
+    id: selftest
+    attributes:
+      label: "Output of `pwsh -File tools/fvselftest.ps1`"
+      description: >-
+        Critical: this proves your capture toolchain can actually detect a
+        reply. A silent sweep means nothing if the analyzer is blind.
+      render: text
+    validations:
+      required: true

@@ -1,3 +1,4 @@
+. "$PSScriptRoot\fvconfig.ps1"
 $ErrorActionPreference='Stop'
 $src = @'
 using System;
@@ -30,10 +31,10 @@ function New-PADI([int]$vlan,[byte[]]$srcmac){
     $bw.Write([byte]([Math]::Floor($tb.Length/256)));$bw.Write([byte]($tb.Length -band 0xFF));$bw.Write($tb)
     $f=$ms.ToArray();if($f.Length -lt 60){$f+=New-Object byte[] (60-$f.Length)};return ,$f
 }
-$dc="C:\Program Files\Wireshark\dumpcap.exe"
-$ts="C:\Program Files\Wireshark\tshark.exe"
-$dev="\Device\NPF_{E48B3EFA-6CE6-49C6-84F0-69470E684ADD}"
-$srcmac=[byte[]]@(0xc8,0x5b,0x76,0x27,0x07,0x9f)
+$dc=(Get-FvDumpcap)
+$ts=(Get-FvTshark)
+$dev=(Get-FvNpcapDevice)
+$srcmac=(Get-FvSrcMacBytes)
 $pm="C:\Windows\Temp\poc_cap.pcapng"
 Remove-Item $pm -ErrorAction SilentlyContinue
 $cm=Start-Process -FilePath $dc -ArgumentList @('-i',$dev,'-w',$pm,'-a','duration:8') -PassThru -WindowStyle Hidden
@@ -45,8 +46,8 @@ Write-Output "sent 3 PADI on vlan 827"
 Wait-Process -Id $cm.Id -Timeout 10 -ErrorAction SilentlyContinue
 Start-Sleep 1
 Write-Output "--- our injected PADI seen egressing with tag? ---"
-& $ts -r $pm -Y "eth.src==<REDACTED_MAC> && pppoed.code==0x09" -T fields -e frame.number -e vlan.id -e eth.type -e pppoed.code 2>$null
+& $ts -r $pm -Y "eth.src==$srcmac && pppoe.code==0x09" -T fields -e frame.number -e vlan.id -e eth.type -e pppoe.code 2>$null
 Write-Output "--- any PADO(0x07) returned? ---"
-& $ts -r $pm -Y "pppoed.code==0x07" -T fields -e frame.number -e vlan.id -e eth.src 2>$null
-$c=(& $ts -r $pm -Y "eth.src==<REDACTED_MAC> && pppoed.code==0x09 && vlan.id==827" 2>$null | Measure-Object).Count
+& $ts -r $pm -Y "pppoe.code==0x07" -T fields -e frame.number -e vlan.id -e eth.src 2>$null
+$c=(& $ts -r $pm -Y "eth.src==$srcmac && pppoe.code==0x09 && vlan.id==827" 2>$null | Measure-Object).Count
 Write-Output ("VERIFY injected tagged-827 PADI count on wire = " + $c)

@@ -1,5 +1,6 @@
+. "$PSScriptRoot\fvconfig.ps1"
 $ErrorActionPreference='SilentlyContinue'
-$ts="C:\Program Files\Wireshark\tshark.exe"
+$ts=(Get-FvTshark)
 $pm="C:\Windows\Temp\passive.pcapng"
 
 # restore modem reachability first

@@ -1,0 +1,14 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "📖 Full investigation report (English)"
+    url: https://github.com/0xRadikal/Fix-Vlan/blob/main/README.md
+    about: "The complete bottom-up, packet-level diagnosis — start here."
+  - name: "📖 گزارش کامل بررسی (فارسی)"
+    url: https://github.com/0xRadikal/Fix-Vlan/blob/main/README.fa.md
+    about: "همان گزارش، به زبان فارسی."
+  - name: "📄 ISP provisioning hand-off letter (EN + FA)"
+    url: https://github.com/0xRadikal/Fix-Vlan/blob/main/docs/ISP_HANDOFF.md
+    about: "A ready-to-send provisioning request for your operator."
+  - name: "🔒 Report a security issue privately"
+    url: https://github.com/0xRadikal/Fix-Vlan/security/advisories/new
+    about: "Please do not report security problems in public issues."

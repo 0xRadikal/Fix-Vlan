@@ -1,3 +1,5 @@
+. "$PSScriptRoot\fvconfig.ps1"
+$modemIp = Get-FvModemIp
 $ErrorActionPreference='SilentlyContinue'
 # 1) stable state: main vNIC untagged (modem panel reachable), MonTrunk enabled, no active dial
 rasdial "Broadband Connection" /disconnect | Out-Null
@@ -10,7 +12,7 @@ Get-VMSwitch | Where-Object {$_.SwitchType -eq 'External'} | Format-Table -AutoS
 Get-VMNetworkAdapterVlan -ManagementOS | Where-Object {$_.ParentAdapter -like '*PPPoE-VLAN827*' -or $_.ParentAdapter -like '*MonTrunk*'} | Format-Table -AutoSize ParentAdapter,OperationMode,AccessVlanId
 
 Write-Output "===== MODEM + MGMT REACHABILITY ====="
-Write-Output ("ping modem 192.168.100.1 = " + (Test-Connection 192.168.100.1 -Count 2 -Quiet))
+Write-Output ("ping modem $modemIp = " + (Test-Connection $modemIp -Count 2 -Quiet))
 Write-Output ("Wi-Fi ip = " + ((Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias 'Wi-Fi').IPAddress))
 Write-Output ("Tailscale ip = " + ((Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias 'Tailscale').IPAddress))
 

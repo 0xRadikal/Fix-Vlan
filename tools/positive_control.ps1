@@ -1,5 +1,6 @@
 # POSITIVE CONTROL: inject a synthetic PADO (0x07) + PADS (0x65) onto MonTrunk while capturing,
 # then confirm scan_analyze.ps1 detects them. This PROVES the detection/analyzer chain is not blind.
+. "$PSScriptRoot\fvconfig.ps1"
 $ErrorActionPreference='Stop'
 $src = @'
 using System;
@@ -32,9 +33,9 @@ function New-PPPoEDisc([byte]$code,[int]$vlan,[byte[]]$dst,[byte[]]$srcmac){
     $f=$ms.ToArray();if($f.Length -lt 60){$f+=New-Object byte[] (60-$f.Length)};return ,$f
 }
 
-$dc="C:\Program Files\Wireshark\dumpcap.exe"
-$dev="\Device\NPF_{E48B3EFA-6CE6-49C6-84F0-69470E684ADD}"
-$ourmac=[byte[]]@(0xc8,0x5b,0x76,0x27,0x07,0x9f)          # our host MAC (dst of a real PADO)
+$dc=(Get-FvDumpcap)
+$dev=(Get-FvNpcapDevice)
+$ourmac=(Get-FvSrcMacBytes)          # our host MAC (dst of a real PADO)
 $fakesrv=[byte[]]@(0xf4,0x57,0x3e,0xde,0xad,0x01)         # pretend "OLT/BRAS" server MAC
 $pm="C:\Windows\Temp\poscontrol.pcapng"
 Remove-Item $pm -ErrorAction SilentlyContinue

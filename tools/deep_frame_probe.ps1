@@ -1,7 +1,8 @@
 param([string]$Pcap="C:\Windows\Temp\scan_801_1600.pcapng")
+. "$PSScriptRoot\fvconfig.ps1"
 $ErrorActionPreference='SilentlyContinue'
-$ts="C:\Program Files\Wireshark\tshark.exe"
-$srcmac='<REDACTED_MAC>'
+$ts=(Get-FvTshark)
+$srcmac = Get-FvSrcMac
 Write-Output "==================== DEEP FRAME PROBE ===================="
 
 Write-Output "1) count eth.src==our MAC (ANY):"

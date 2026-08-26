@@ -1,3 +1,5 @@
+. "$PSScriptRoot\fvconfig.ps1"
+$modemIp = Get-FvModemIp
 $ErrorActionPreference='SilentlyContinue'
 Write-Output "===== VMSWITCH ====="
 Get-VMSwitch | Select-Object Name,SwitchType,NetAdapterInterfaceDescription,AllowManagementOS | Format-List
@@ -15,8 +17,8 @@ Write-Output "===== ROUTES (default + modem subnet) ====="
 Get-NetRoute -AddressFamily IPv4 | Where-Object {$_.DestinationPrefix -eq '0.0.0.0/0' -or $_.DestinationPrefix -like '192.168.100.*'} | Sort-Object RouteMetric | Format-Table -AutoSize ifIndex,DestinationPrefix,NextHop,RouteMetric
 
 Write-Output "===== MODEM REACHABILITY ====="
-$p = Test-Connection -ComputerName 192.168.100.1 -Count 2 -Quiet
-Write-Output ("ping 192.168.100.1 = " + $p)
+$p = Test-Connection -ComputerName $modemIp -Count 2 -Quiet
+Write-Output ("ping $modemIp = " + $p)
 
 Write-Output "===== RAS PPPoE CONNECTION ====="
 Get-VpnConnection -AllUserConnection | Select-Object Name,ConnectionStatus | Format-List

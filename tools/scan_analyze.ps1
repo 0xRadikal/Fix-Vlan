@@ -1,7 +1,8 @@
 param([string]$Pcap="")
+. "$PSScriptRoot\fvconfig.ps1"
 $ErrorActionPreference='SilentlyContinue'
-$ts="C:\Program Files\Wireshark\tshark.exe"
-$srcmac='<REDACTED_MAC>'
+$ts=(Get-FvTshark)
+$srcmac = Get-FvSrcMac
 if($Pcap -eq ""){ $Pcap = (Get-ChildItem C:\Windows\Temp\scan_*.pcapng | Sort-Object LastWriteTime | Select-Object -Last 1).FullName }
 Write-Output ("analyzing: " + $Pcap)
 $total=(& $ts -r $Pcap 2>$null | Measure-Object).Count

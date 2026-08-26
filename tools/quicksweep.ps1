@@ -1,11 +1,12 @@
 param([string]$Vlans='838,300')
+. "$PSScriptRoot\fvconfig.ps1"
 $ErrorActionPreference='SilentlyContinue'
-$dc="C:\Program Files\Wireshark\dumpcap.exe"
-$ts="C:\Program Files\Wireshark\tshark.exe"
-$srcmac='<REDACTED_MAC>'
-$montrunk='00:15:5d:96:e3:00'
+$dc=(Get-FvDumpcap)
+$ts=(Get-FvTshark)
+$srcmac = Get-FvSrcMac
+$montrunk=(Get-FvMonTrunkMac)
 $cr=Get-Content C:\Windows\Temp\pc.txt
-$gm=(Get-NetAdapter -IncludeHidden | Where {$_.Name -eq 'vEthernet (MonTrunk)'}).InterfaceGuid
+$gm=(Get-NetAdapter -IncludeHidden | Where-Object {$_.Name -eq 'vEthernet (MonTrunk)'}).InterfaceGuid
 $ifm="\Device\NPF_$gm"
 $list = $Vlans -split ',' | ForEach-Object { [int]$_.Trim() }
 foreach($v in $list){
@@ -24,8 +25,8 @@ foreach($v in $list){
   rasdial "Broadband Connection" $cr[0] $cr[1] 2>&1 | Out-Null
   Wait-Process -Id $cm.Id -Timeout 14 -ErrorAction SilentlyContinue
   Start-Sleep 1
-  $padiTag = (& $ts -r $pm -Y "eth.src==$srcmac && pppoed.code==0x09 && vlan.id==$v" 2>$null | Measure-Object).Count
-  $pado    = (& $ts -r $pm -Y "pppoed.code==0x07" 2>$null | Measure-Object).Count
+  $padiTag = (& $ts -r $pm -Y "eth.src==$srcmac && pppoe.code==0x09 && vlan.id==$v" 2>$null | Measure-Object).Count
+  $pado    = (& $ts -r $pm -Y "pppoe.code==0x07" 2>$null | Measure-Object).Count
   $inReal  = (& $ts -r $pm -Y "pppoed && eth.src!=$srcmac && eth.src!=$montrunk" 2>$null | Measure-Object).Count
   Write-Output ("VLAN {0,5} | PADI_tagged_ok={1} | PADO={2} | inbound_real_PPPoED={3}" -f $v,$padiTag,$pado,$inReal)
 }
