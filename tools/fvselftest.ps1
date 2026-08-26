@@ -163,13 +163,40 @@ Assert-Equal 'PADT  pppoe.code==0xa7' (Count-Filter 'pppoe.code==0xa7') 1
 Assert-Equal 'PADO|PADS combined'     (Count-Filter '(pppoe.code==0x07 || pppoe.code==0x65)') 2
 
 # The wrong name must be proven to be an ERROR, not a legitimate zero.
-$errOut = (& $ts -r $pcap -Y 'pppoed.code==0x07' 2>&1 | Out-String)
-if ($errOut -match 'not.*field|Neither') {
+#
+# The discriminator is the EXIT CODE, not the message text. tshark rewords this
+# diagnostic between releases and the wording is not part of any stable API:
+#
+#   tshark 3.6.x : 'Neither "pppoed.code" nor "0x07" are field or protocol
+#                   names.'                                        -> exit 2
+#   tshark 4.2.x : 'Constant expression is invalid.'               -> exit 4
+#                  (WS_EXIT_INVALID_FILTER, include/ws_exit_codes.h)
+#
+# An earlier version of this check matched on the 3.6 wording and therefore
+# reported a false FAIL on tshark 4.x even though tshark behaved correctly.
+# What actually has to be true is the property this whole script exists to
+# prove: a bogus field name makes tshark ABORT, so an empty result set can
+# never be mistaken for "0 PADO". A non-zero exit is exactly that property,
+# and it is stable across every tshark release. The valid-filter control below
+# pins the other side of the invariant so the test cannot pass vacuously.
+$errOut  = (& $ts -r $pcap -Y 'pppoed.code==0x07' 2>&1 | Out-String)
+$badExit = $LASTEXITCODE
+(& $ts -r $pcap -Y 'pppoe.code==0x07' 2>&1) | Out-Null
+$goodExit = $LASTEXITCODE
+# Running tshark as root prints an unrelated privilege warning first, so report
+# the first line that is actually the filter diagnostic.
+$firstLine = (($errOut -split "`r?`n") |
+    Where-Object { $_.Trim() -and $_ -notmatch 'Running as user' } |
+    Select-Object -First 1)
+if (-not $firstLine) { $firstLine = '(no diagnostic text)' }
+
+if ($badExit -ne 0 -and $goodExit -eq 0) {
     $script:pass++
-    Write-Output "  [PASS] 'pppoed.code' correctly rejected by tshark (proves it is an error, not a 0 result)"
+    Write-Output ("  [PASS] 'pppoed.code' correctly rejected by tshark (exit {0}; valid filter exits {1}) — proves it is an error, not a 0 result" -f $badExit, $goodExit)
+    Write-Output ("         tshark said: {0}" -f $firstLine)
 } else {
     $script:fail++
-    Write-Output "  [FAIL] 'pppoed.code' behaved unexpectedly: $errOut"
+    Write-Output ("  [FAIL] 'pppoed.code' behaved unexpectedly: bad-filter exit={0}, valid-filter exit={1}, message: {2}" -f $badExit, $goodExit, $firstLine)
 }
 
 # --- 4) every -e field used in the repo must extract a value -----------------

@@ -42,6 +42,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The GitHub-hosted Ubuntu images do NOT ship Wireshark, and fvselftest
+      # deliberately refuses to run without tshark (a self-test that silently
+      # skips its own instrument would defeat the purpose of the script). So
+      # install it and keep the job a genuine 22/22 gate.
+      #
+      # The debconf preseed is mandatory, not decorative: wireshark-common asks
+      # the boolean question 'wireshark-common/install-setuid' ("Should
+      # non-superusers be able to capture packets?"). Under a non-interactive
+      # frontend that would otherwise leave the package unconfigured. The
+      # answer is 'false' because CI reads a pcap from disk and never captures
+      # from a live interface, so dumpcap needs no elevated privileges.
+      - name: Install tshark (not present on GitHub runners)
+        run: |
+          set -euo pipefail
+          echo 'wireshark-common wireshark-common/install-setuid boolean false' \
+            | sudo debconf-set-selections
+          sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tshark
+          tshark -v | head -n 1
+
       - name: Run fvselftest
         shell: pwsh
         run: ./tools/fvselftest.ps1

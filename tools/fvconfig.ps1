@@ -109,27 +109,42 @@ function Get-FvMonTrunkMac {
 }
 
 # ------------------------------------------------------------------------------
-# Locate tshark.exe / dumpcap.exe without hard-coding an install path.
+# Locate tshark / dumpcap without hard-coding an install path.
 #   1) $env:FV_WIRESHARK_DIR
 #   2) PATH
-#   3) the standard 64-bit / 32-bit install locations
+#   3) the standard 64-bit / 32-bit Windows install locations
+#
+# PORTABILITY: the executable is 'tshark.exe' on Windows but plain 'tshark' on
+# Linux/macOS. Probing only the '.exe' name made FV_WIRESHARK_DIR silently
+# useless off Windows (it tested for '/usr/bin/tshark.exe', which never exists),
+# so the directory hint was ignored and only the PATH lookup ever worked. Both
+# candidate names are now tried, and the error message names the file the
+# current platform actually expects.
 # ------------------------------------------------------------------------------
 function Get-FvWiresharkTool {
     param([Parameter(Mandatory)][ValidateSet('tshark', 'dumpcap')][string]$Name)
 
-    $exe = "$Name.exe"
+    # $IsWindows is absent on Windows PowerShell 5.1, where the platform is
+    # Windows by definition; treat "not defined" as Windows.
+    $onWindows = if ($null -eq $IsWindows) { $true } else { $IsWindows }
+    $candidates = if ($onWindows) { @("$Name.exe", $Name) } else { @($Name, "$Name.exe") }
+    $exe = $candidates[0]
 
     if ($env:FV_WIRESHARK_DIR) {
-        $p = Join-Path $env:FV_WIRESHARK_DIR $exe
-        if (Test-Path $p) { return $p }
+        foreach ($c in $candidates) {
+            $p = Join-Path $env:FV_WIRESHARK_DIR $c
+            if (Test-Path $p) { return $p }
+        }
     }
     $cmd = Get-Command $Name -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
 
     foreach ($d in @("$env:ProgramFiles\Wireshark", "${env:ProgramFiles(x86)}\Wireshark")) {
         if (-not $d) { continue }
-        $p = Join-Path $d $exe
-        if (Test-Path $p) { return $p }
+        foreach ($c in $candidates) {
+            $p = Join-Path $d $c
+            if (Test-Path $p) { return $p }
+        }
     }
     throw "$exe not found. Install Wireshark or set FV_WIRESHARK_DIR to its folder."
 }
